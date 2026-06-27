@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chemical Combination Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg-0:#070b14;
+  --bg-1:#0c1426;
+  --glass:rgba(255,255,255,0.045);
+  --glass-border:rgba(255,255,255,0.09);
+  --glass-hi:rgba(255,255,255,0.08);
+  --ink-0:#eef3fb;
+  --ink-1:#aab6cc;
+  --ink-2:#6c7894;
+  --cyan:#5fd4d6;
+  --cyan-dim:#2c4f50;
+  --amber:#e8a857;
+  --rose:#e2647a;
+  --lime:#9fd66b;
+  --violet:#a78bdc;
+  --font-display:'Spectral', Georgia, serif;
+  --font-body:'IBM Plex Sans', -apple-system, sans-serif;
+  --font-mono:'IBM Plex Mono', 'SFMono-Regular', monospace;
+  --r-sm:8px;
+  --r-md:14px;
+  --r-lg:20px;
+}
+@import url('https://fonts.googleapis.com/css2?family=Spectral:wght@300;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(circle at 18% 8%, rgba(95,212,214,0.07), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(167,139,220,0.06), transparent 45%),
+    var(--bg-0);
+  color:var(--ink-0);
+  font-family:var(--font-body);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:4px;}
+
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-radius:var(--r-lg);
+  box-shadow:0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 50px -25px rgba(0,0,0,0.6);
+}
+
+/* ---------- HEADER ---------- */
+#topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 22px;
+  border-bottom:1px solid var(--glass-border);
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,11,20,0.78);
+  backdrop-filter:blur(14px);
+}
+#brand{display:flex;align-items:baseline;gap:10px;}
+#brand .mark{
+  font-family:var(--font-display);font-weight:600;font-size:21px;letter-spacing:0.3px;
+}
+#brand .mark span{color:var(--cyan);}
+#brand .sub{font-size:11px;color:var(--ink-2);font-family:var(--font-mono);letter-spacing:0.5px;text-transform:uppercase;}
+#topbar-actions{display:flex;gap:10px;align-items:center;}
+.btn{
+  border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.03);
+  color:var(--ink-1);
+  padding:9px 15px;border-radius:10px;font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;gap:7px;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.btn:hover{border-color:rgba(95,212,214,0.5);color:var(--ink-0);background:rgba(95,212,214,0.06);}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;}
+.btn.primary{background:linear-gradient(180deg, rgba(95,212,214,0.22), rgba(95,212,214,0.10));border-color:rgba(95,212,214,0.55);color:#dffaf9;}
+.btn.primary:hover{background:linear-gradient(180deg, rgba(95,212,214,0.32), rgba(95,212,214,0.15));}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn.ghost{background:transparent;}
+.btn.small{padding:6px 10px;font-size:12px;}
+
+/* ---------- LAYOUT ---------- */
+#lab{
+  display:grid;
+  grid-template-columns:300px 1fr 340px;
+  gap:16px;
+  padding:18px;
+  max-width:1500px;margin:0 auto;
+  align-items:start;
+}
+@media (max-width:1080px){
+  #lab{grid-template-columns:1fr;}
+}
+.panel{padding:16px;}
+.panel h2{
+  font-family:var(--font-mono);
+  font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-2);
+  margin:0 0 12px 0;display:flex;align-items:center;gap:8px;
+}
+.panel h2::after{content:"";flex:1;height:1px;background:var(--glass-border);}
+
+/* ---------- LEFT: ELEMENT PICKER ---------- */
+#el-search{
+  width:100%;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--glass-border);background:rgba(255,255,255,0.03);
+  color:var(--ink-0);font-size:13px;margin-bottom:12px;
+}
+#el-search:focus{outline:none;border-color:var(--cyan);}
+#periodic-grid{
+  display:grid;grid-template-columns:repeat(9, 1fr);gap:4px;margin-bottom:16px;
+}
+.el-tile{
+  aspect-ratio:1;border-radius:6px;border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.025);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--font-mono);cursor:grab;position:relative;
+  transition:transform .1s, border-color .1s;
+}
+.el-tile:hover{border-color:var(--cyan);transform:translateY(-1px);}
+.el-tile.selected{background:rgba(95,212,214,0.18);border-color:var(--cyan);}
+.el-tile .sym{font-size:12px;font-weight:600;color:var(--ink-0);}
+.el-tile .num{position:absolute;top:2px;left:3px;font-size:7px;color:var(--ink-2);}
+.el-tile.hidden{display:none;}
+.cat-nonmetal{box-shadow:inset 0 -2px 0 var(--cyan);}
+.cat-noble{box-shadow:inset 0 -2px 0 var(--violet);}
+.cat-alkali{box-shadow:inset 0 -2px 0 var(--rose);}
+.cat-alkaline{box-shadow:inset 0 -2px 0 var(--amber);}
+.cat-halogen{box-shadow:inset 0 -2px 0 var(--lime);}
+.cat-metal,.cat-transition,.cat-metalloid{box-shadow:inset 0 -2px 0 var(--ink-2);}
+
+#selected-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;min-height:8px;}
+.chip{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 9px;border-radius:8px;background:rgba(95,212,214,0.07);
+  border:1px solid rgba(95,212,214,0.25);font-family:var(--font-mono);font-size:13px;
+}
+.chip .qty-controls{display:flex;align-items:center;gap:6px;}
+.chip button{background:none;border:none;color:var(--ink-1);font-size:14px;width:18px;}
+.chip button:hover{color:var(--cyan);}
+.chip .rm{color:var(--rose);font-size:15px;margin-left:6px;}
+#selected-empty{color:var(--ink-2);font-size:12px;font-style:italic;padding:6px 2px;}
+
+#conditions-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+.cond-tag{
+  font-size:11.5px;padding:6px 10px;border-radius:20px;border:1px solid var(--glass-border);
+  color:var(--ink-1);background:rgba(255,255,255,0.02);user-select:none;
+}
+.cond-tag.active{border-color:var(--amber);color:#ffe3b0;background:rgba(232,168,87,0.12);}
+
+#run-row{display:flex;gap:8px;}
+#run-row .btn{flex:1;justify-content:center;}
+
+/* ---------- CENTER: WORKSPACE ---------- */
+#workspace.panel{min-height:560px;display:flex;flex-direction:column;}
+#dropzone{
+  border:1.5px dashed var(--glass-border);border-radius:14px;
+  min-height:84px;display:flex;align-items:center;justify-content:center;gap:10px;
+  flex-wrap:wrap;padding:14px;margin-bottom:14px;transition:border-color .15s, background .15s;
+}
+#dropzone.dragover{border-color:var(--cyan);background:rgba(95,212,214,0.05);}
+#dropzone .hint{color:var(--ink-2);font-size:12.5px;font-family:var(--font-mono);}
+.equation-line{
+  font-family:var(--font-mono);font-size:19px;letter-spacing:0.3px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+}
+.equation-line .atom-badge{
+  background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);
+  border-radius:8px;padding:4px 9px;
+}
+.equation-line .arrow{color:var(--cyan);font-size:20px;}
+
+#tabs{display:flex;gap:4px;border-bottom:1px solid var(--glass-border);margin-bottom:14px;flex-wrap:wrap;}
+.tab-btn{
+  background:none;border:none;color:var(--ink-2);padding:8px 13px;font-size:12.5px;
+  border-bottom:2px solid transparent;font-weight:500;
+}
+.tab-btn.active{color:var(--cyan);border-color:var(--cyan);}
+#tab-content{flex:1;display:flex;align-items:center;justify-content:center;min-height:360px;position:relative;}
+.tab-pane{display:none;width:100%;height:100%;}
+.tab-pane.active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
+
+.viewer-caption{font-size:11px;color:var(--ink-2);font-family:var(--font-mono);text-align:center;max-width:380px;}
+.empty-state{color:var(--ink-2);text-align:center;font-size:13px;padding:30px;}
+.empty-state .big{font-size:34px;display:block;margin-bottom:10px;opacity:0.5;}
+
+/* ---------- RIGHT: RESULTS ---------- */
+#results.panel{display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 100px);overflow-y:auto;}
+.result-head .name{font-family:var(--font-display);font-size:22px;font-weight:600;margin:0;}
+.result-head .formula{
+  font-family:var(--font-mono);font-size:30px;letter-spacing:0.5px;color:var(--cyan);
+  margin:4px 0 8px 0;
+}
+.badge-row{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{
+  font-size:11px;padding:4px 9px;border-radius:20px;border:1px solid var(--glass-border);
+  font-family:var(--font-mono);color:var(--ink-1);
+}
+.badge.type{border-color:rgba(167,139,220,0.5);color:#d8caf2;background:rgba(167,139,220,0.08);}
+.badge.exo{border-color:rgba(226,100,122,0.5);color:#ffd0d9;background:rgba(226,100,122,0.1);}
+.badge.endo{border-color:rgba(95,212,214,0.5);color:#cdf3f3;background:rgba(95,212,214,0.1);}
+
+.energy-meter{height:6px;border-radius:4px;background:rgba(255,255,255,0.06);overflow:hidden;margin-top:4px;}
+.energy-meter .fill{height:100%;border-radius:4px;}
+
+.safety-row{display:flex;gap:6px;flex-wrap:wrap;}
+.hazard{
+  display:flex;align-items:center;gap:5px;font-size:11px;padding:5px 8px;border-radius:8px;
+  border:1px solid;font-family:var(--font-mono);
+}
+.hazard.toxic{border-color:#7a4fc4;color:#d2b8f7;background:rgba(122,79,196,0.12);}
+.hazard.corrosive{border-color:#c47a4f;color:#f7c9b8;background:rgba(196,122,79,0.12);}
+.hazard.explosive{border-color:#e26464;color:#ffc2c2;background:rgba(226,100,100,0.12);}
+.hazard.flammable{border-color:#e8a857;color:#ffe3b0;background:rgba(232,168,87,0.12);}
+.hazard.oxidizer{border-color:#e2c264;color:#fff0c2;background:rgba(226,194,100,0.12);}
+.hazard.radioactive{border-color:#9fd66b;color:#dffabc;background:rgba(159,214,107,0.12);}
+.hazard.safe{border-color:#5fd4d6;color:#cdf3f3;background:rgba(95,212,214,0.1);}
+
+.section-block{border-top:1px solid var(--glass-border);padding-top:12px;}
+.section-block h3{
+  font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-2);
+  font-family:var(--font-mono);margin:0 0 8px 0;
+}
+.section-block p{font-size:12.8px;color:var(--ink-1);line-height:1.55;margin:0;}
+.kv-table{width:100%;font-size:12.5px;border-collapse:collapse;}
+.kv-table tr td{padding:4px 0;color:var(--ink-1);border-bottom:1px solid rgba(255,255,255,0.04);}
+.kv-table tr td:first-child{color:var(--ink-2);width:42%;font-family:var(--font-mono);font-size:11px;}
+.uses-list{display:flex;flex-wrap:wrap;gap:6px;}
+.uses-list span{
+  font-size:11.5px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);
+  padding:4px 9px;border-radius:8px;color:var(--ink-1);
+}
+.product-switch{display:flex;gap:6px;margin-bottom:4px;}
+.product-switch button{
+  flex:1;padding:7px;font-size:11.5px;border-radius:8px;border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.02);color:var(--ink-2);font-family:var(--font-mono);
+}
+.product-switch button.active{border-color:var(--cyan);color:var(--cyan);background:rgba(95,212,214,0.08);}
+
+.no-reaction-box{text-align:center;padding:14px 4px;}
+.no-reaction-box .x{font-size:30px;color:var(--rose);}
+
+/* ---------- OVERLAYS (Search / History) ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(4,6,12,0.7);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.overlay.open{display:flex;}
+.overlay-card{
+  width:min(640px, 100%);max-height:84vh;overflow:hidden;display:flex;flex-direction:column;
+}
+.overlay-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--glass-border);}
+.overlay-head h3{margin:0;font-family:var(--font-display);font-size:17px;font-weight:600;}
+.overlay-body{padding:16px 18px;overflow-y:auto;}
+.close-x{background:none;border:none;color:var(--ink-2);font-size:18px;}
+.close-x:hover{color:var(--ink-0);}
+#search-input{
+  width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--glass-border);
+  background:rgba(255,255,255,0.03);color:var(--ink-0);font-size:13px;margin-bottom:14px;
+}
+.search-result-item{
+  display:flex;justify-content:space-between;align-items:center;padding:10px 12px;
+  border-radius:10px;border:1px solid var(--glass-border);margin-bottom:7px;
+  background:rgba(255,255,255,0.015);
+}
+.search-result-item .nm{font-weight:500;font-size:13.5px;}
+.search-result-item .fm{font-family:var(--font-mono);color:var(--cyan);font-size:13px;}
+.history-item{
+  display:flex;justify-content:space-between;align-items:center;padding:10px 12px;
+  border-radius:10px;border:1px solid var(--glass-border);margin-bottom:7px;font-size:13px;
+}
+.history-item .eq{font-family:var(--font-mono);}
+.history-item .actions{display:flex;gap:6px;}
+.history-item .actions button{background:none;border:none;color:var(--ink-2);font-size:14px;}
+.history-item .actions button:hover{color:var(--cyan);}
+.history-item .actions button.fav.on{color:var(--amber);}
+#history-empty,#search-empty{color:var(--ink-2);font-size:12.5px;text-align:center;padding:20px;font-style:italic;}
+.note{font-size:10.5px;color:var(--ink-2);font-style:italic;margin-top:6px;}
+
+/* ---------- SVG / VISUAL HELPERS ---------- */
+svg text{font-family:var(--font-mono);}
+.atom-label{font-size:13px;font-weight:600;}
+.electron-dot{fill:var(--cyan);}
+.lone-pair-dot{fill:var(--ink-1);}
+
+/* electron transfer / sharing animation */
+@keyframes e-transfer{
+  0%{offset-distance:0%;opacity:0;}
+  15%{opacity:1;}
+  85%{opacity:1;}
+  100%{offset-distance:100%;opacity:0;}
+}
+@keyframes e-orbit{
+  from{transform:rotate(0deg);}
+  to{transform:rotate(360deg);}
+}
+.bond-electron{offset-rotate:0deg;}
+
+/* 3D viewer */
+.viewer3d-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;}
+.scene3d{
+  width:280px;height:280px;perspective:900px;
+}
+.molecule3d{
+  width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  transition:transform .05s linear;cursor:grab;
+}
+.atom3d{
+  position:absolute;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:12px;font-weight:600;color:#08131a;
+  box-shadow:inset -4px -4px 10px rgba(0,0,0,0.35), 0 0 14px rgba(255,255,255,0.08);
+  transform-style:preserve-3d;
+}
+.bond3d{
+  position:absolute;background:rgba(255,255,255,0.5);
+  border-radius:3px;transform-style:preserve-3d;
+}
+.viewer3d-controls{display:flex;gap:8px;align-items:center;}
+.viewer3d-controls input[type=range]{width:100px;}
+
+footer{text-align:center;padding:30px 16px 50px;color:var(--ink-2);font-size:11.5px;font-family:var(--font-mono);}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div id="brand">
+    <div class="mark">Reaction<span>Lab</span></div>
+    <div class="sub">Chemical Combination Simulator</div>
+  </div>
+  <div id="topbar-actions">
+    <button class="btn" id="btn-search"> Compound Search</button>
+    <button class="btn" id="btn-history"> History</button>
+    <button class="btn ghost" id="btn-clear">Reset Workspace</button>
+  </div>
+</div>
+
+<div id="lab">
+
+  <!-- LEFT PANEL -->
+  <div class="panel glass" id="left-panel">
+    <h2>Element Picker</h2>
+    <input id="el-search" type="text" placeholder="Search element (name or symbol)…">
+    <div id="periodic-grid"></div>
+
+    <h2>Selected Elements</h2>
+    <div id="selected-list"></div>
+    <div id="selected-empty">Pick 2–6 elements to begin a reaction.</div>
+
+    <h2>Reaction Conditions</h2>
+    <div id="conditions-grid"></div>
+
+    <div id="run-row">
+      <button class="btn primary" id="btn-run">Run Reaction</button>
+    </div>
+  </div>
+
+  <!-- CENTER PANEL -->
+  <div class="panel glass" id="workspace">
+    <h2>Reaction Workspace</h2>
+    <div id="dropzone">
+      <span class="hint" id="dropzone-hint">Drag elements here, or use the picker on the left →</span>
+    </div>
+
+    <div id="tabs">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="lewis">Lewis Structure</button>
+      <button class="tab-btn" data-tab="bohr">Bohr Models</button>
+      <button class="tab-btn" data-tab="viewer3d">3D Viewer</button>
+      <button class="tab-btn" data-tab="bonding">Bond Formation</button>
+    </div>
+    <div id="tab-content">
+      <div class="tab-pane active" id="pane-overview"></div>
+      <div class="tab-pane" id="pane-lewis"></div>
+      <div class="tab-pane" id="pane-bohr"></div>
+      <div class="tab-pane" id="pane-viewer3d"></div>
+      <div class="tab-pane" id="pane-bonding"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel glass" id="results">
+    <h2>Results &amp; Explanation</h2>
+    <div id="results-body">
+      <div class="empty-state"><span class="big">⚗</span>Select elements and run a reaction to see results here.</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Educational simulator · reactions limited to a curated set of well-established, verifiable chemistry · not exhaustive</footer>
+
+<!-- SEARCH OVERLAY -->
+<div class="overlay" id="search-overlay">
+  <div class="overlay-card glass">
+    <div class="overlay-head">
+      <h3>Compound Search</h3>
+      <button class="close-x" data-close="search-overlay">✕</button>
+    </div>
+    <div class="overlay-body">
+      <input id="search-input" type="text" placeholder="Search by name or formula (e.g. ammonia, NaCl, sulfuric acid)…">
+      <div id="search-results"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY OVERLAY -->
+<div class="overlay" id="history-overlay">
+  <div class="overlay-card glass">
+    <div class="overlay-head">
+      <h3>Reaction History</h3>
+      <button class="close-x" data-close="history-overlay">✕</button>
+    </div>
+    <div class="overlay-body">
+      <div id="history-list"></div>
+      <div class="note">History is kept only for this session (in-app memory) — it won't persist after the page reloads.</div>
+    </div>
+  </div>
+</div>
+
+<!-- COMPOUND DETAIL OVERLAY -->
+<div class="overlay" id="detail-overlay">
+  <div class="overlay-card glass">
+    <div class="overlay-head">
+      <h3 id="detail-title">Compound</h3>
+      <button class="close-x" data-close="detail-overlay">✕</button>
+    </div>
+    <div class="overlay-body" id="detail-body"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   DATA: ELEMENTS
+   shells[] = simplified teaching electron-shell occupancy (Bohr-style)
+   ========================================================================= */
+const ELEMENTS = {
+  H:{name:"Hydrogen",num:1,shells:[1],cat:"nonmetal",valence:1},
+  He:{name:"Helium",num:2,shells:[2],cat:"noble",valence:0},
+  Li:{name:"Lithium",num:3,shells:[2,1],cat:"alkali",valence:1},
+  Be:{name:"Beryllium",num:4,shells:[2,2],cat:"alkaline",valence:2},
+  B:{name:"Boron",num:5,shells:[2,3],cat:"metalloid",valence:3},
+  C:{name:"Carbon",num:6,shells:[2,4],cat:"nonmetal",valence:4},
+  N:{name:"Nitrogen",num:7,shells:[2,5],cat:"nonmetal",valence:3},
+  O:{name:"Oxygen",num:8,shells:[2,6],cat:"nonmetal",valence:2},
+  F:{name:"Fluorine",num:9,shells:[2,7],cat:"halogen",valence:1},
+  Ne:{name:"Neon",num:10,shells:[2,8],cat:"noble",valence:0},
+  Na:{name:"Sodium",num:11,shells:[2,8,1],cat:"alkali",valence:1},
+  Mg:{name:"Magnesium",num:12,shells:[2,8,2],cat:"alkaline",valence:2},
+  Al:{name:"Aluminium",num:13,shells:[2,8,3],cat:"metal",valence:3},
+  Si:{name:"Silicon",num:14,shells:[2,8,4],cat:"metalloid",valence:4},
+  P:{name:"Phosphorus",num:15,shells:[2,8,5],cat:"nonmetal",valence:3},
+  S:{name:"Sulfur",num:16,shells:[2,8,6],cat:"nonmetal",valence:2},
+  Cl:{name:"Chlorine",num:17,shells:[2,8,7],cat:"halogen",valence:1},
+  Ar:{name:"Argon",num:18,shells:[2,8,8],cat:"noble",valence:0},
+  K:{name:"Potassium",num:19,shells:[2,8,8,1],cat:"alkali",valence:1},
+  Ca:{name:"Calcium",num:20,shells:[2,8,8,2],cat:"alkaline",valence:2},
+  Mn:{name:"Manganese",num:25,shells:[2,8,13,2],cat:"transition",valence:2},
+  Fe:{name:"Iron",num:26,shells:[2,8,14,2],cat:"transition",valence:2},
+  Ni:{name:"Nickel",num:28,shells:[2,8,16,2],cat:"transition",valence:2},
+  Cu:{name:"Copper",num:29,shells:[2,8,18,1],cat:"transition",valence:1},
+  Zn:{name:"Zinc",num:30,shells:[2,8,18,2],cat:"transition",valence:2},
+  Br:{name:"Bromine",num:35,shells:[2,8,18,7],cat:"halogen",valence:1},
+  Ag:{name:"Silver",num:47,shells:[2,8,18,18,1],cat:"transition",valence:1},
+  Sn:{name:"Tin",num:50,shells:[2,8,18,18,4],cat:"metal",valence:4},
+  I:{name:"Iodine",num:53,shells:[2,8,18,18,7],cat:"halogen",valence:1},
+  Ba:{name:"Barium",num:56,shells:[2,8,18,18,8,2],cat:"alkaline",valence:2},
+  Au:{name:"Gold",num:79,shells:[2,8,18,32,18,1],cat:"transition",valence:1},
+  Pb:{name:"Lead",num:82,shells:[2,8,18,32,18,4],cat:"metal",valence:2},
+};
+const PERIODIC_ORDER = ["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar",
+  "K","Ca","Mn","Fe","Ni","Cu","Zn","Br","Ag","Sn","I","Ba","Au","Pb"];
+
+/* =========================================================================
+   DATA: CONDITIONS
+   ========================================================================= */
+const CONDITIONS = [
+  {id:"roomtemp",label:"Room Temperature"},
+  {id:"hightemp",label:"High Temperature"},
+  {id:"highpressure",label:"High Pressure"},
+  {id:"water",label:"Water Present"},
+  {id:"o2rich",label:"Oxygen Rich"},
+  {id:"vacuum",label:"Vacuum"},
+  {id:"catalyst",label:"Catalyst"},
+  {id:"electric",label:"Electric Current"},
+  {id:"uv",label:"Sunlight / UV"},
+  {id:"acidic",label:"Acidic Solution"},
+  {id:"basic",label:"Basic Solution"},
+  {id:"inert",label:"Inert Atmosphere"},
+];
+
+/* =========================================================================
+   DATA: REACTIONS
+   key = sorted element symbols joined by ","
+   each entry has one or more "variants" (different products / conditions)
+   geometry types used by the 3D viewer: linear, bent, trigonalPlanar,
+   tetrahedral, trigonalPyramidal, ionicPair
+   ========================================================================= */
+function v(o){ return o; } // tiny helper for readability
+
+const REACTIONS = {
+  "H,O":[
+    v({
+      equation:"2H₂ + O₂ → 2H₂O", name:"Water", formula:"H₂O", type:"Synthesis / Combustion",
+      energy:"exothermic", energyLevel:0.85,
+      requiredConditions:[], helpfulConditions:["hightemp","electric"], blockingConditions:["vacuum"],
+      safety:["flammable_reactants","safe"],
+      conditionsText:"Hydrogen and oxygen react readily once ignited (a spark, flame, or sufficient heat supplies the activation energy); the reaction then self-sustains and releases a large amount of energy.",
+      uses:["Drinking water","Coolant / steam cycles","Hydration reactions","Produced in fuel cells"],
+      properties:{state:"Liquid (at room temp)",color:"Colorless",density:"1.00 g/mL",melt:"0 °C",boil:"100 °C",solubility:"—",odor:"Odorless"},
+      explanation:"Each oxygen atom needs two more electrons to complete its outer shell; each hydrogen atom needs one. Two H atoms each share their single electron with one oxygen atom, forming two covalent O–H bonds. The shared electron pairs are pulled closer to oxygen (it's more electronegative), giving water a bent shape and a slight charge separation. Breaking the strong H–H and O=O bonds costs energy, but forming two O–H bonds per molecule releases much more, so the overall reaction is strongly exothermic.",
+      lewis:{bondType:"covalent",central:"O",centralLonePairs:2,bonds:[{atom:"H",order:1,lonePairs:0},{atom:"H",order:1,lonePairs:0}]},
+      geometry:{type:"bent", angle:104.5, atoms:[{symbol:"O",color:"#e2647a"},{symbol:"H",color:"#5fd4d6"},{symbol:"H",color:"#5fd4d6"}]},
+    }),
+  ],
+  "Na,Cl":[
+    v({
+      equation:"2Na + Cl₂ → 2NaCl", name:"Sodium Chloride", formula:"NaCl", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.95,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:["inert"],
+      safety:["safe_product","corrosive_reactant"],
+      conditionsText:"Reacts vigorously at room temperature; sodium metal is highly reactive and chlorine gas is a strong oxidizer, so the reaction proceeds without added heat.",
+      uses:["Table salt / food seasoning","De-icing roads","Saline solutions in medicine","Chlor-alkali industry feedstock"],
+      properties:{state:"Solid crystal",color:"White",density:"2.16 g/cm³",melt:"801 °C",boil:"1413 °C",solubility:"359 g/L water",odor:"Odorless"},
+      explanation:"Sodium has one lone electron in its outer shell and 'wants' to lose it to reach a stable, noble-gas-like configuration. Chlorine has seven outer electrons and needs just one more. Sodium transfers its outer electron directly to chlorine: Na becomes a positively charged Na⁺ ion, and Cl becomes a negatively charged Cl⁻ ion. The opposite charges attract strongly, forming an ionic bond and releasing a large amount of energy as the stable crystal lattice forms.",
+      lewis:{bondType:"ionic",cation:{symbol:"Na",charge:"+"},anion:{symbol:"Cl",charge:"-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Na",color:"#e8a857"},{symbol:"Cl",color:"#9fd66b"}]},
+    }),
+  ],
+  "K,Cl":[
+    v({
+      equation:"2K + Cl₂ → 2KCl", name:"Potassium Chloride", formula:"KCl", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.95,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:["inert"],
+      safety:["safe_product","corrosive_reactant"],
+      conditionsText:"Reacts very vigorously at room temperature — potassium is even more reactive than sodium.",
+      uses:["Fertilizer (potash)","Salt substitute","Medical IV solutions","Explosives manufacturing (oxidizer salts)"],
+      properties:{state:"Solid crystal",color:"White",density:"1.98 g/cm³",melt:"770 °C",boil:"1420 °C",solubility:"344 g/L water",odor:"Odorless"},
+      explanation:"Like sodium, potassium has a single loosely-held outer electron. It transfers this electron to chlorine, forming K⁺ and Cl⁻ ions that attract each other into an ionic lattice.",
+      lewis:{bondType:"ionic",cation:{symbol:"K",charge:"+"},anion:{symbol:"Cl",charge:"-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"K",color:"#e8a857"},{symbol:"Cl",color:"#9fd66b"}]},
+    }),
+  ],
+  "Na,Br":[
+    v({
+      equation:"2Na + Br₂ → 2NaBr", name:"Sodium Bromide", formula:"NaBr", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.85,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:[],
+      safety:["safe_product"],
+      conditionsText:"Reacts readily at room temperature.",
+      uses:["Sedatives (historic use)","Photography (with silver)","Drilling fluids","Organic synthesis reagent"],
+      properties:{state:"Solid crystal",color:"White",density:"3.21 g/cm³",melt:"747 °C",boil:"1396 °C",solubility:"905 g/L water",odor:"Odorless"},
+      explanation:"Sodium transfers its single outer electron to bromine, forming Na⁺ and Br⁻ ions that attract into an ionic crystal, similar to sodium chloride formation.",
+      lewis:{bondType:"ionic",cation:{symbol:"Na",charge:"+"},anion:{symbol:"Br",charge:"-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Na",color:"#e8a857"},{symbol:"Br",color:"#9fd66b"}]},
+    }),
+  ],
+  "K,I":[
+    v({
+      equation:"2K + I₂ → 2KI", name:"Potassium Iodide", formula:"KI", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.8,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:[],
+      safety:["safe_product"],
+      conditionsText:"Reacts readily at room temperature.",
+      uses:["Iodized salt (nutrition)","Radiation emergency tablets","Photographic film","Medicine (expectorant)"],
+      properties:{state:"Solid crystal",color:"White",density:"3.12 g/cm³",melt:"681 °C",boil:"1330 °C",solubility:"1280 g/L water",odor:"Odorless"},
+      explanation:"Potassium transfers its outer electron to iodine, forming K⁺ and I⁻ ions held together by ionic attraction.",
+      lewis:{bondType:"ionic",cation:{symbol:"K",charge:"+"},anion:{symbol:"I",charge:"-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"K",color:"#e8a857"},{symbol:"I",color:"#9fd66b"}]},
+    }),
+  ],
+  "Ag,Cl":[
+    v({
+      equation:"2Ag + Cl₂ → 2AgCl", name:"Silver Chloride", formula:"AgCl", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.6,
+      requiredConditions:[], helpfulConditions:["uv"], blockingConditions:[],
+      safety:["safe_product","light_sensitive"],
+      conditionsText:"Forms at room temperature; the solid product darkens under light as it slowly decomposes back to silver metal — the basis of traditional photographic film.",
+      uses:["Photographic film & paper","Silver plating baths","Antimicrobial coatings","Ion-selective electrodes"],
+      properties:{state:"Solid",color:"White (darkens in light)",density:"5.56 g/cm³",melt:"455 °C",boil:"1550 °C",solubility:"Insoluble in water",odor:"Odorless"},
+      explanation:"Silver gives up its single outer electron to chlorine, forming Ag⁺ and Cl⁻ ions. The resulting ionic lattice is photosensitive: absorbed light energy can kick an electron back from Cl⁻ to Ag⁺, producing visible specks of metallic silver.",
+      lewis:{bondType:"ionic",cation:{symbol:"Ag",charge:"+"},anion:{symbol:"Cl",charge:"-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Ag",color:"#e8a857"},{symbol:"Cl",color:"#9fd66b"}]},
+    }),
+  ],
+  "Mg,O":[
+    v({
+      equation:"2Mg + O₂ → 2MgO", name:"Magnesium Oxide", formula:"MgO", type:"Combustion / Synthesis",
+      energy:"exothermic", energyLevel:0.95,
+      requiredConditions:[], helpfulConditions:["hightemp","o2rich"], blockingConditions:["inert","vacuum"],
+      safety:["flammable_reactant","safe_product"],
+      conditionsText:"Magnesium ribbon ignites easily in air and burns with a brilliant white light, releasing a large amount of heat and light.",
+      uses:["Antacid / laxative (milk of magnesia precursor)","Refractory bricks for furnaces","Fireworks & flares","Soil & animal feed supplement"],
+      properties:{state:"Solid powder",color:"White",density:"3.58 g/cm³",melt:"2852 °C",boil:"3600 °C",solubility:"Slightly soluble",odor:"Odorless"},
+      explanation:"Magnesium has two loosely-held outer electrons; oxygen needs two more to complete its outer shell. Magnesium transfers both electrons to oxygen, forming Mg²⁺ and O²⁻ ions that attract strongly into a stable ionic lattice, releasing a great deal of energy as heat and light.",
+      lewis:{bondType:"ionic",cation:{symbol:"Mg",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Mg",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Ca,O":[
+    v({
+      equation:"2Ca + O₂ → 2CaO", name:"Calcium Oxide (Quicklime)", formula:"CaO", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.9,
+      requiredConditions:[], helpfulConditions:["hightemp"], blockingConditions:["inert"],
+      safety:["corrosive_product","safe"],
+      conditionsText:"Calcium burns in air/oxygen; industrially, quicklime is more commonly made by heating limestone (CaCO₃) rather than burning the metal directly.",
+      uses:["Cement & mortar production","Steelmaking flux","Water & flue-gas treatment","Soil pH correction"],
+      properties:{state:"Solid",color:"White",density:"3.34 g/cm³",melt:"2613 °C",boil:"2850 °C",solubility:"Reacts with water",odor:"Odorless"},
+      explanation:"Calcium loses its two outer electrons to oxygen, forming Ca²⁺ and O²⁻ ions. The ionic lattice that results is very stable. Quicklime is corrosive and reacts vigorously with water to form calcium hydroxide, releasing heat.",
+      lewis:{bondType:"ionic",cation:{symbol:"Ca",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Ca",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Zn,O":[
+    v({
+      equation:"2Zn + O₂ → 2ZnO", name:"Zinc Oxide", formula:"ZnO", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.75,
+      requiredConditions:[], helpfulConditions:["hightemp"], blockingConditions:["inert"],
+      safety:["safe_product"],
+      conditionsText:"Zinc burns in air at high temperature, producing a characteristic white smoke ('philosopher's wool') that settles as ZnO powder.",
+      uses:["Sunscreen / skin ointments","Rubber vulcanization","Pigment (white paint)","Electronics (varistors, sensors)"],
+      properties:{state:"Solid powder",color:"White (yellow when hot)",density:"5.61 g/cm³",melt:"1975 °C",boil:"decomposes",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Zinc transfers its two outer electrons to oxygen, forming Zn²⁺ and O²⁻ ions that pack into an ionic crystal.",
+      lewis:{bondType:"ionic",cation:{symbol:"Zn",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Zn",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Al,O":[
+    v({
+      equation:"4Al + 3O₂ → 2Al₂O₃", name:"Aluminium Oxide (Alumina)", formula:"Al₂O₃", type:"Passivation (Redox)",
+      energy:"exothermic", energyLevel:0.6,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:["inert","vacuum"],
+      safety:["safe_product"],
+      conditionsText:"At room temperature, aluminium forms only a microscopically thin oxide layer almost instantly, which protects the metal from further corrosion (passivation).",
+      uses:["Abrasives & sandpaper","Ceramics & spark-plug insulators","Synthetic gemstones (ruby, sapphire)","Catalyst supports"],
+      properties:{state:"Solid",color:"White / colorless crystal",density:"3.95 g/cm³",melt:"2072 °C",boil:"2977 °C",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Aluminium gives up three outer electrons per atom to oxygen atoms, forming Al³⁺ and O²⁻ ions. The resulting oxide layer is extremely tough and adheres tightly to the metal surface, which is why aluminium resists corrosion despite being a reactive metal.",
+      lewis:{bondType:"ionic",cation:{symbol:"Al",charge:"3+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Al",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+    v({
+      equation:"4Al + 3O₂ → 2Al₂O₃ (rapid)", name:"Aluminium Oxide (Alumina)", formula:"Al₂O₃", type:"Combustion (Redox)",
+      energy:"exothermic", energyLevel:0.95,
+      requiredConditions:["hightemp"], helpfulConditions:["o2rich"], blockingConditions:[],
+      safety:["flammable_reactant","explosive_caution"],
+      conditionsText:"Finely powdered aluminium ignited at high temperature burns rapidly and intensely (the basis of thermite-style reactions), releasing a large amount of heat and bright light.",
+      uses:["Pyrotechnics & sparklers","Metal-cutting/welding (thermite reactions)","High-temperature ceramics"],
+      properties:{state:"Solid",color:"White",density:"3.95 g/cm³",melt:"2072 °C",boil:"2977 °C",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"When finely divided aluminium is heated enough to overcome its protective oxide layer, the underlying metal reacts explosively fast with oxygen, releasing far more heat per second than the slow passivation reaction.",
+      lewis:{bondType:"ionic",cation:{symbol:"Al",charge:"3+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Al",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Fe,O":[
+    v({
+      equation:"4Fe + 3O₂ + (H₂O) → 2Fe₂O₃ (hydrated)", name:"Iron(III) Oxide (Rust)", formula:"Fe₂O₃", type:"Oxidation (Redox)",
+      energy:"exothermic", energyLevel:0.4,
+      requiredConditions:["water"], helpfulConditions:["roomtemp"], blockingConditions:["inert","vacuum"],
+      safety:["safe_product"],
+      conditionsText:"Rusting needs both oxygen and moisture; it proceeds slowly at room temperature and is greatly accelerated by water, salt, or acidity.",
+      uses:["Pigment (red ochre, paint)","Polishing compound (jeweller's rouge)","Magnetic recording (historic tapes)","Thermite reaction component"],
+      properties:{state:"Solid",color:"Reddish-brown",density:"5.24 g/cm³",melt:"1565 °C",boil:"—",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Iron slowly loses electrons to oxygen in the presence of water, forming Fe³⁺ and O²⁻ ions. Because the oxide layer that forms is porous and flakes off, it doesn't protect the metal the way aluminium oxide does — so iron keeps corroding instead of stopping at a thin layer.",
+      lewis:{bondType:"ionic",cation:{symbol:"Fe",charge:"3+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Fe",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+    v({
+      equation:"3Fe + 2O₂ → Fe₃O₄", name:"Iron(II,III) Oxide (Magnetite)", formula:"Fe₃O₄", type:"Combustion (Redox)",
+      energy:"exothermic", energyLevel:0.85,
+      requiredConditions:["hightemp"], helpfulConditions:["o2rich"], blockingConditions:["water"],
+      safety:["safe_product"],
+      conditionsText:"Forms when iron burns directly at high temperature (e.g. steel sparks, forge scale) rather than slowly rusting in moist air.",
+      uses:["Magnetic recording media","Black iron-oxide pigment","Catalyst (Haber–Bosch industrial catalyst base)","Water treatment"],
+      properties:{state:"Solid",color:"Black",density:"5.17 g/cm³",melt:"1597 °C",boil:"—",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"At high temperature without much moisture, iron reacts directly and quickly with oxygen, producing a mixed-oxidation-state oxide that contains both Fe²⁺ and Fe³⁺ ions in a dense, naturally magnetic crystal structure.",
+      lewis:{bondType:"ionic",cation:{symbol:"Fe",charge:"2+/3+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Fe",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Cu,O":[
+    v({
+      equation:"4Cu + O₂ → 2Cu₂O", name:"Copper(I) Oxide", formula:"Cu₂O", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.55,
+      requiredConditions:[], helpfulConditions:["hightemp"], blockingConditions:["o2rich"],
+      safety:["safe_product"],
+      conditionsText:"Forms preferentially at moderate temperature with limited oxygen supply.",
+      uses:["Red glass & ceramic glazes","Antifouling marine paint","Fungicide","Photovoltaic research"],
+      properties:{state:"Solid",color:"Red",density:"6.0 g/cm³",melt:"1232 °C",boil:"1800 °C",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Each copper atom gives up one electron to oxygen, forming Cu⁺ ions, which is favored when oxygen is in short supply.",
+      lewis:{bondType:"ionic",cation:{symbol:"Cu",charge:"+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Cu",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+    v({
+      equation:"2Cu + O₂ → 2CuO", name:"Copper(II) Oxide", formula:"CuO", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.6,
+      requiredConditions:["o2rich"], helpfulConditions:["hightemp"], blockingConditions:[],
+      safety:["safe_product"],
+      conditionsText:"Forms preferentially with excess oxygen available, fully oxidizing the copper.",
+      uses:["Pigment for ceramics & glass (turquoise/green tints)","Catalyst","Battery electrodes","Wood preservative"],
+      properties:{state:"Solid",color:"Black",density:"6.31 g/cm³",melt:"1326 °C",boil:"2000 °C",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"With plenty of oxygen available, each copper atom gives up two electrons, forming the more fully oxidized Cu²⁺ ion instead of Cu⁺.",
+      lewis:{bondType:"ionic",cation:{symbol:"Cu",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Cu",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Na,O":[
+    v({
+      equation:"4Na + O₂ → 2Na₂O", name:"Sodium Oxide", formula:"Na₂O", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.9,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:["inert"],
+      safety:["corrosive_product"],
+      conditionsText:"Sodium reacts with oxygen readily at room temperature; it's normally stored under oil or inert gas to prevent this.",
+      uses:["Glass & ceramics manufacturing","Drying agent (industrial)","Precursor to sodium hydroxide"],
+      properties:{state:"Solid",color:"White",density:"2.27 g/cm³",melt:"1132 °C",boil:"1950 °C",solubility:"Reacts violently with water",odor:"Odorless"},
+      explanation:"Sodium transfers its outer electron to oxygen, forming Na⁺ and O²⁻ ions that pack into an ionic solid. The compound reacts vigorously with water to form sodium hydroxide.",
+      lewis:{bondType:"ionic",cation:{symbol:"Na",charge:"+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Na",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "C,O":[
+    v({
+      equation:"C + O₂ → CO₂", name:"Carbon Dioxide", formula:"CO₂", type:"Combustion",
+      energy:"exothermic", energyLevel:0.8,
+      requiredConditions:[], helpfulConditions:["o2rich","hightemp"], blockingConditions:["vacuum"],
+      safety:["safe_normal","asphyxiant_high_conc"],
+      conditionsText:"Complete combustion: forms when carbon burns with a plentiful supply of oxygen, so every carbon atom can bond with two oxygen atoms.",
+      uses:["Carbonated drinks","Fire extinguishers","Dry ice (refrigeration)","Plant photosynthesis input"],
+      properties:{state:"Gas",color:"Colorless",density:"1.98 g/L",melt:"-78.5 °C (sublimes)",boil:"-78.5 °C",solubility:"1.45 g/L water",odor:"Odorless"},
+      explanation:"Carbon shares two pairs of electrons with each of two oxygen atoms, forming two carbon–oxygen double bonds. With enough oxygen present, every carbon atom ends up fully bonded this way, giving a stable, linear, completely combusted product.",
+      lewis:{bondType:"covalent",central:"C",centralLonePairs:0,bonds:[{atom:"O",order:2,lonePairs:2},{atom:"O",order:2,lonePairs:2}]},
+      geometry:{type:"linear", atoms:[{symbol:"O",color:"#e2647a"},{symbol:"C",color:"#5fd4d6"},{symbol:"O",color:"#e2647a"}]},
+    }),
+    v({
+      equation:"2C + O₂ → 2CO", name:"Carbon Monoxide", formula:"CO", type:"Combustion (incomplete)",
+      energy:"exothermic", energyLevel:0.55,
+      requiredConditions:[], helpfulConditions:["hightemp"], blockingConditions:["o2rich"],
+      safety:["toxic","flammable"],
+      conditionsText:"Incomplete combustion: forms when oxygen supply is limited relative to carbon, often at high temperature, so there isn't enough oxygen to fully oxidize every carbon atom.",
+      uses:["Industrial reducing agent (smelting iron ore)","Syngas / fuel-gas component","Precursor in organic chemistry (carbonylation)"],
+      properties:{state:"Gas",color:"Colorless",density:"1.145 g/L",melt:"-205 °C",boil:"-191.5 °C",solubility:"Slightly soluble",odor:"Odorless"},
+      explanation:"When oxygen is scarce, carbon can only bond with one oxygen atom each, sharing a triple bond. Carbon monoxide is dangerous to breathe because it binds to hemoglobin even more strongly than oxygen does, blocking the blood's ability to carry oxygen.",
+      lewis:{bondType:"covalent",central:"C",centralLonePairs:1,bonds:[{atom:"O",order:3,lonePairs:1}]},
+      geometry:{type:"linear", atoms:[{symbol:"C",color:"#5fd4d6"},{symbol:"O",color:"#e2647a"}]},
+    }),
+  ],
+  "S,O":[
+    v({
+      equation:"S + O₂ → SO₂", name:"Sulfur Dioxide", formula:"SO₂", type:"Combustion",
+      energy:"exothermic", energyLevel:0.7,
+      requiredConditions:[], helpfulConditions:["hightemp"], blockingConditions:[],
+      safety:["toxic","corrosive"],
+      conditionsText:"Sulfur burns in air with a blue flame, forming sulfur dioxide directly.",
+      uses:["Food preservative (wine, dried fruit)","Bleaching agent (paper pulp)","Precursor to sulfuric acid","Refrigerant (historic)"],
+      properties:{state:"Gas",color:"Colorless",density:"2.63 g/L",melt:"-72 °C",boil:"-10 °C",solubility:"94 g/L water",odor:"Pungent, sharp"},
+      explanation:"Sulfur shares two electron pairs with oxygen in a bent molecule, similar in shape to ozone. The lone electron pair on sulfur pushes the two S=O bonds together, giving the molecule its bent geometry.",
+      lewis:{bondType:"covalent",central:"S",centralLonePairs:1,bonds:[{atom:"O",order:2,lonePairs:2},{atom:"O",order:2,lonePairs:2}]},
+      geometry:{type:"bent", angle:119, atoms:[{symbol:"O",color:"#e2647a"},{symbol:"S",color:"#5fd4d6"},{symbol:"O",color:"#e2647a"}]},
+    }),
+    v({
+      equation:"2SO₂ + O₂ → 2SO₃", name:"Sulfur Trioxide", formula:"SO₃", type:"Synthesis (Catalytic, Contact Process)",
+      energy:"exothermic", energyLevel:0.5,
+      requiredConditions:["catalyst","o2rich"], helpfulConditions:["hightemp"], blockingConditions:[],
+      safety:["corrosive","toxic"],
+      conditionsText:"Needs a catalyst (typically vanadium(V) oxide) and excess oxygen — this is the industrial Contact Process step toward sulfuric acid.",
+      uses:["Sulfuric acid manufacture (with water)","Sulfonation reactions in organic chemistry"],
+      properties:{state:"Liquid / gas",color:"Colorless",density:"1.97 g/cm³ (liquid)",melt:"16.9 °C",boil:"45 °C",solubility:"Reacts violently with water",odor:"Sharp, choking"},
+      explanation:"With a catalyst lowering the activation energy, sulfur dioxide can accept another oxygen atom, forming a flat, fully oxidized trigonal-planar molecule. SO₃ reacts vigorously with water to form sulfuric acid.",
+      lewis:{bondType:"covalent",central:"S",centralLonePairs:0,bonds:[{atom:"O",order:2,lonePairs:2},{atom:"O",order:2,lonePairs:2},{atom:"O",order:2,lonePairs:2}]},
+      geometry:{type:"trigonalPlanar", atoms:[{symbol:"S",color:"#5fd4d6"},{symbol:"O",color:"#e2647a"},{symbol:"O",color:"#e2647a"},{symbol:"O",color:"#e2647a"}]},
+    }),
+  ],
+  "H,S":[
+    v({
+      equation:"H₂ + S → H₂S", name:"Hydrogen Sulfide", formula:"H₂S", type:"Synthesis",
+      energy:"exothermic", energyLevel:0.4,
+      requiredConditions:["hightemp"], helpfulConditions:[], blockingConditions:[],
+      safety:["toxic","flammable"],
+      conditionsText:"Needs moderate heating to proceed at a useful rate.",
+      uses:["Industrial sulfur chemistry feedstock","Ore processing (metal sulfide precipitation)","Analytical chemistry reagent"],
+      properties:{state:"Gas",color:"Colorless",density:"1.36 g/L",melt:"-85 °C",boil:"-60 °C",solubility:"4 g/L water",odor:"Rotten eggs"},
+      explanation:"Sulfur behaves much like oxygen chemically (same group), so hydrogen shares electrons with sulfur in a bent shape resembling water, but with weaker, longer S–H bonds.",
+      lewis:{bondType:"covalent",central:"S",centralLonePairs:2,bonds:[{atom:"H",order:1,lonePairs:0},{atom:"H",order:1,lonePairs:0}]},
+      geometry:{type:"bent", angle:92, atoms:[{symbol:"S",color:"#e2647a"},{symbol:"H",color:"#5fd4d6"},{symbol:"H",color:"#5fd4d6"}]},
+    }),
+  ],
+  "H,Cl":[
+    v({
+      equation:"H₂ + Cl₂ → 2HCl", name:"Hydrogen Chloride", formula:"HCl", type:"Synthesis (Radical chain)",
+      energy:"exothermic", energyLevel:0.75,
+      requiredConditions:[], helpfulConditions:["uv"], blockingConditions:[],
+      safety:["corrosive","toxic"],
+      conditionsText:"Sunlight or UV light supplies the energy to split Cl₂ into reactive radicals, which then propagate a fast chain reaction with H₂. In darkness at room temperature the reaction is very slow.",
+      uses:["Hydrochloric acid (when dissolved in water)","Steel pickling","PVC plastic production","pH adjustment in industry"],
+      properties:{state:"Gas",color:"Colorless",density:"1.49 g/L",melt:"-114 °C",boil:"-85 °C",solubility:"Very soluble (forms hydrochloric acid)",odor:"Sharp, irritating"},
+      explanation:"UV light breaks the Cl–Cl bond into two chlorine radicals. A radical steals a hydrogen atom from H₂, forming HCl and a hydrogen radical, which then reacts with another Cl₂ — a self-sustaining chain reaction. Dissolved in water, HCl ionizes completely to form hydrochloric acid.",
+      lewis:{bondType:"covalent",central:"H",centralLonePairs:0,bonds:[{atom:"Cl",order:1,lonePairs:3}]},
+      geometry:{type:"linear", atoms:[{symbol:"H",color:"#5fd4d6"},{symbol:"Cl",color:"#9fd66b"}]},
+    }),
+  ],
+  "N,H":[
+    v({
+      equation:"N₂ + 3H₂ ⇌ 2NH₃", name:"Ammonia", formula:"NH₃", type:"Synthesis (Haber Process)",
+      energy:"exothermic", energyLevel:0.35,
+      requiredConditions:["highpressure","catalyst"], helpfulConditions:["hightemp"], blockingConditions:[],
+      safety:["toxic","corrosive"],
+      conditionsText:"The N≡N triple bond is extremely stable, so this reaction needs an iron catalyst, high pressure (~150–250 atm), and moderate-high temperature (~400–450 °C) to proceed at an industrially useful rate (the Haber–Bosch Process).",
+      uses:["Nitrogen fertilizers","Household cleaning products","Refrigerant","Precursor to nitric acid & explosives manufacturing (regulated)"],
+      properties:{state:"Gas",color:"Colorless",density:"0.73 g/L",melt:"-78 °C",boil:"-33 °C",solubility:"Very soluble (forms ammonium hydroxide)",odor:"Pungent, sharp"},
+      explanation:"Breaking nitrogen's very strong triple bond requires a lot of energy, which is why N₂ is so unreactive at room temperature. A catalyst provides a surface where N₂ and H₂ molecules can be held and weakened more easily, while high pressure pushes the equilibrium toward the smaller-volume product (ammonia). Each nitrogen atom ends up sharing one electron pair with each of three hydrogen atoms, with one lone pair left over, giving the pyramidal shape.",
+      lewis:{bondType:"covalent",central:"N",centralLonePairs:1,bonds:[{atom:"H",order:1,lonePairs:0},{atom:"H",order:1,lonePairs:0},{atom:"H",order:1,lonePairs:0}]},
+      geometry:{type:"trigonalPyramidal", atoms:[{symbol:"N",color:"#e2647a"},{symbol:"H",color:"#5fd4d6"},{symbol:"H",color:"#5fd4d6"},{symbol:"H",color:"#5fd4d6"}]},
+    }),
+  ],
+  "N,O":[
+    v({
+      equation:"N₂ + O₂ → 2NO", name:"Nitric Oxide", formula:"NO", type:"Synthesis (Redox)",
+      energy:"endothermic", energyLevel:0.6,
+      requiredConditions:["hightemp"], helpfulConditions:["electric"], blockingConditions:[],
+      safety:["toxic"],
+      conditionsText:"Requires very high temperatures (engine combustion, lightning strikes, or an electric arc) to break nitrogen's strong triple bond — it does not happen at room temperature.",
+      uses:["Industrial precursor to nitric acid","Biological signaling molecule (vasodilator)","Atmospheric pollutant from combustion"],
+      properties:{state:"Gas",color:"Colorless",density:"1.34 g/L",melt:"-164 °C",boil:"-152 °C",solubility:"Slightly soluble",odor:"Odorless"},
+      explanation:"Both N₂ and O₂ have very stable multiple bonds, so forming NO actually requires net energy input (endothermic) — this is why it mainly forms under extreme conditions like lightning or hot engine cylinders, then quickly reacts further with atmospheric O₂ to form reddish-brown NO₂.",
+      lewis:{bondType:"covalent",central:"N",centralLonePairs:0,bonds:[{atom:"O",order:2,lonePairs:2}]},
+      geometry:{type:"linear", atoms:[{symbol:"N",color:"#5fd4d6"},{symbol:"O",color:"#e2647a"}]},
+    }),
+  ],
+  "Mn,O":[
+    v({
+      equation:"Mn + O₂ → MnO₂", name:"Manganese Dioxide", formula:"MnO₂", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.5,
+      requiredConditions:["hightemp"], helpfulConditions:["o2rich"], blockingConditions:[],
+      safety:["safe_product","oxidizer"],
+      conditionsText:"Needs elevated temperature for the metal to react directly with oxygen.",
+      uses:["Dry-cell & alkaline battery cathodes","Glass & ceramic colorant (decolorizer)","Catalyst for oxygen/chlorine generation"],
+      properties:{state:"Solid",color:"Black/brown",density:"5.03 g/cm³",melt:"535 °C (decomposes)",boil:"—",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Manganese transfers electrons to oxygen, forming Mn⁴⁺ and O²⁻ ions in an ionic solid that is also a useful oxidizing agent.",
+      lewis:{bondType:"ionic",cation:{symbol:"Mn",charge:"4+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Mn",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Ni,O":[
+    v({
+      equation:"2Ni + O₂ → 2NiO", name:"Nickel(II) Oxide", formula:"NiO", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.5,
+      requiredConditions:["hightemp"], helpfulConditions:[], blockingConditions:[],
+      safety:["safe_product"],
+      conditionsText:"Needs heating; nickel is fairly resistant to oxidation at room temperature.",
+      uses:["Ceramic glazes & pigments (green)","Nickel-metal-hydride battery components","Catalyst precursor"],
+      properties:{state:"Solid",color:"Green/black",density:"6.67 g/cm³",melt:"1955 °C",boil:"—",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Nickel transfers two outer electrons to oxygen, forming Ni²⁺ and O²⁻ ions in an ionic lattice.",
+      lewis:{bondType:"ionic",cation:{symbol:"Ni",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Ni",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Sn,O":[
+    v({
+      equation:"Sn + O₂ → SnO₂", name:"Tin(IV) Oxide", formula:"SnO₂", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.5,
+      requiredConditions:["hightemp"], helpfulConditions:[], blockingConditions:[],
+      safety:["safe_product"],
+      conditionsText:"Needs heating to react at a useful rate.",
+      uses:["Transparent conductive coatings (touchscreens)","Ceramic glaze opacifier","Gas sensors","Tin-plating protective layer"],
+      properties:{state:"Solid",color:"White/grey",density:"6.95 g/cm³",melt:"1630 °C",boil:"1800–1900 °C",solubility:"Insoluble",odor:"Odorless"},
+      explanation:"Tin transfers four outer electrons to oxygen atoms, forming Sn⁴⁺ and O²⁻ ions in a stable ionic lattice.",
+      lewis:{bondType:"ionic",cation:{symbol:"Sn",charge:"4+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Sn",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+  "Ba,O":[
+    v({
+      equation:"2Ba + O₂ → 2BaO", name:"Barium Oxide", formula:"BaO", type:"Synthesis (Redox)",
+      energy:"exothermic", energyLevel:0.85,
+      requiredConditions:[], helpfulConditions:[], blockingConditions:["inert"],
+      safety:["toxic","corrosive"],
+      conditionsText:"Barium reacts with oxygen readily at room temperature; it's normally stored away from air.",
+      uses:["Glass manufacturing (optical glass)","Lubricating-grease additive","Drying agent for solvents/gases"],
+      properties:{state:"Solid",color:"White",density:"5.72 g/cm³",melt:"1973 °C",boil:"2000 °C",solubility:"Reacts with water",odor:"Odorless"},
+      explanation:"Barium transfers its two outer electrons to oxygen, forming Ba²⁺ and O²⁻ ions that pack into an ionic solid.",
+      lewis:{bondType:"ionic",cation:{symbol:"Ba",charge:"2+"},anion:{symbol:"O",charge:"2-",dots:8}},
+      geometry:{type:"ionicPair", atoms:[{symbol:"Ba",color:"#e8a857"},{symbol:"O",color:"#9fd66b"}]},
+    }),
+  ],
+};
+
+/* No-reaction explanation rules, checked before/alongside the database */
+function nobleGasNote(symbols){
+  const noble = symbols.filter(s=>ELEMENTS[s].cat==="noble");
+  if(noble.length){
+    return `${noble.map(s=>ELEMENTS[s].name).join(" and ")} already ${noble.length>1?"have":"has"} a full outer electron shell, so there's no tendency to gain, lose, or share electrons with the other element(s) selected. Noble gases are chemically stable on their own under normal conditions.`;
+  }
+  return null;
+}
+const KNOWN_NO_REACTION = {
+  "Au,O":"Gold is one of the least reactive metals — its outer electron is held tightly and the metal's electrons don't transfer to oxygen under normal conditions, which is exactly why gold doesn't tarnish or rust.",
+  "Ag,O":"Silver doesn't react directly and noticeably with oxygen at room temperature (the dark tarnish you may have seen on silver is actually silver sulfide, from trace sulfur compounds in air — not an oxide)."
+};
+
+/* =========================================================================
+   DATA: COMPOUND SEARCH DATABASE
+   (includes reaction products above, plus additional lookup-only entries
+   that are not formed by directly combining raw elements in this simulator)
+   ========================================================================= */
+const COMPOUNDS = {};
+// pull every product out of REACTIONS into the search index
+Object.values(REACTIONS).forEach(variants=>variants.forEach(p=>{
+  COMPOUNDS[p.formula] = COMPOUNDS[p.formula] || {
+    name:p.name, formula:p.formula, category:p.type, uses:p.uses, properties:p.properties,
+    prep:`Formed by: ${p.equation}`, safety:p.safety, explanation:p.explanation
+  };
+}));
+// extra lookup-only compounds (not directly reachable via the element combiner)
+Object.assign(COMPOUNDS, {
+  "H₂SO₄":{name:"Sulfuric Acid", formula:"H₂SO₄", category:"Acid",
+    uses:["Car batteries (lead-acid)","Fertilizer manufacturing","Industrial cleaning / metal pickling","Chemical synthesis"],
+    properties:{state:"Liquid",color:"Colorless/oily",density:"1.84 g/cm³",melt:"10 °C",boil:"337 °C",solubility:"Miscible (highly exothermic with water)",odor:"Odorless"},
+    prep:"Industrially produced via the Contact Process: S → SO₂ → SO₃ (catalyst) → H₂SO₄ (+ H₂O).",
+    safety:["corrosive","oxidizer"],
+    explanation:"A strong acid that fully ionizes in water, releasing two H⁺ ions per molecule. Always added slowly to water (never the reverse) because dilution is highly exothermic."},
+  "HNO₃":{name:"Nitric Acid", formula:"HNO₃", category:"Acid",
+    uses:["Fertilizer (ammonium nitrate) production","Explosives manufacturing (regulated)","Metal etching/refining","Rocket propellant oxidizer"],
+    properties:{state:"Liquid",color:"Colorless to yellow",density:"1.51 g/cm³",melt:"-42 °C",boil:"83 °C",solubility:"Miscible",odor:"Acrid, choking"},
+    prep:"Made industrially via the Ostwald Process: NH₃ is oxidized to NO, then NO₂, then dissolved in water.",
+    safety:["corrosive","oxidizer","toxic"],
+    explanation:"A strong, highly oxidizing acid that reacts with most metals and many non-metals."},
+  "NaOH":{name:"Sodium Hydroxide", formula:"NaOH", category:"Base",
+    uses:["Soap & detergent manufacturing","Drain cleaners","Paper pulp processing","Food processing (e.g. pretzel/olive curing)"],
+    properties:{state:"Solid (white pellets)",color:"White",density:"2.13 g/cm³",melt:"318 °C",boil:"1388 °C",solubility:"Very soluble (exothermic)",odor:"Odorless"},
+    prep:"Industrially produced by the chlor-alkali electrolysis of brine (NaCl solution).",
+    safety:["corrosive"],
+    explanation:"A strong base that dissociates completely in water into Na⁺ and OH⁻ ions."},
+  "KOH":{name:"Potassium Hydroxide", formula:"KOH", category:"Base",
+    uses:["Alkaline battery electrolyte","Soap making (liquid soaps)","Biodiesel production","Fertilizer (potash source)"],
+    properties:{state:"Solid",color:"White",density:"2.04 g/cm³",melt:"360 °C",boil:"1327 °C",solubility:"Very soluble",odor:"Odorless"},
+    prep:"Produced by electrolysis of potassium chloride solution.",
+    safety:["corrosive"],
+    explanation:"A strong base, similar in behaviour to sodium hydroxide but more soluble and used where potassium ions are preferred."},
+  "CaCO₃":{name:"Calcium Carbonate", formula:"CaCO₃", category:"Salt (Carbonate)",
+    uses:["Limestone / marble (construction)","Antacid tablets","Calcium dietary supplement","Paper & plastic fillers"],
+    properties:{state:"Solid",color:"White",density:"2.71 g/cm³",melt:"1339 °C (decomposes)",boil:"—",solubility:"Insoluble (reacts with acids)",odor:"Odorless"},
+    prep:"Occurs naturally as limestone, chalk, and marble; also precipitated industrially from calcium and carbonate ions in solution.",
+    safety:["safe"],
+    explanation:"Decomposes on strong heating into calcium oxide and carbon dioxide (CaCO₃ → CaO + CO₂), the basis of quicklime production."},
+  "NaHCO₃":{name:"Sodium Bicarbonate (Baking Soda)", formula:"NaHCO₃", category:"Salt (Bicarbonate)",
+    uses:["Baking (leavening agent)","Antacid","Fire extinguisher powder","Cleaning & deodorizing"],
+    properties:{state:"Solid",color:"White",density:"2.20 g/cm³",melt:"50 °C (decomposes)",boil:"—",solubility:"96 g/L water",odor:"Odorless"},
+    prep:"Produced industrially via the Solvay process.",
+    safety:["safe"],
+    explanation:"A mild base; reacts with acids to release CO₂ gas, which is why it's used as a leavening agent in baking."},
+  "Na₂CO₃":{name:"Sodium Carbonate (Washing Soda)", formula:"Na₂CO₃", category:"Salt (Carbonate)",
+    uses:["Glass manufacturing","Water softening","Detergent ingredient","pH regulation in pools"],
+    properties:{state:"Solid",color:"White",density:"2.54 g/cm³",melt:"851 °C",boil:"—",solubility:"215 g/L water",odor:"Odorless"},
+    prep:"Produced via the Solvay process from salt, limestone, and ammonia.",
+    safety:["irritant"],
+    explanation:"A moderately strong base in solution; an essential raw material for glass-making."},
+  "CH₄":{name:"Methane", formula:"CH₄", category:"Organic (Alkane)",
+    uses:["Natural gas fuel","Heating & power generation","Hydrogen production (steam reforming)","Chemical feedstock"],
+    properties:{state:"Gas",color:"Colorless",density:"0.657 g/L",melt:"-182 °C",boil:"-161 °C",solubility:"Slightly soluble",odor:"Odorless (odorant added for safety)"},
+    prep:"Main component of natural gas; also produced biologically by methanogenic microbes.",
+    safety:["flammable","explosive"],
+    explanation:"A tetrahedral molecule with four equivalent C–H covalent bonds at 109.5° angles, making it the simplest hydrocarbon."},
+  "C₂H₅OH":{name:"Ethanol", formula:"C₂H₅OH", category:"Organic (Alcohol)",
+    uses:["Alcoholic beverages","Fuel additive (gasoline blending)","Disinfectant / hand sanitizer","Solvent in industry & pharma"],
+    properties:{state:"Liquid",color:"Colorless",density:"0.789 g/cm³",melt:"-114 °C",boil:"78.4 °C",solubility:"Miscible",odor:"Characteristic, sharp"},
+    prep:"Produced by fermentation of sugars, or industrially by hydration of ethylene.",
+    safety:["flammable"],
+    explanation:"Contains a polar –OH (hydroxyl) group that allows hydrogen bonding, giving ethanol its full miscibility with water."},
+  "C₆H₁₂O₆":{name:"Glucose", formula:"C₆H₁₂O₆", category:"Organic (Carbohydrate)",
+    uses:["Primary energy source for cells","Food & beverage sweetener","IV nutrition solutions","Fermentation feedstock"],
+    properties:{state:"Solid",color:"White",density:"1.54 g/cm³",melt:"146 °C",boil:"decomposes",solubility:"909 g/L water",odor:"Odorless"},
+    prep:"Produced biologically via photosynthesis (6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂, sunlight-driven).",
+    safety:["safe"],
+    explanation:"A simple sugar (monosaccharide) and the central molecule of cellular respiration and photosynthesis."},
+  "NH₄NO₃":{name:"Ammonium Nitrate", formula:"NH₄NO₃", category:"Salt (Nitrate)",
+    uses:["Nitrogen fertilizer","Industrial blasting agent (regulated)","Cold packs (endothermic dissolution)"],
+    properties:{state:"Solid",color:"White",density:"1.73 g/cm³",melt:"169 °C",boil:"decomposes ~210 °C",solubility:"Very soluble (endothermic)",odor:"Odorless"},
+    prep:"Made by neutralizing nitric acid with ammonia.",
+    safety:["oxidizer","explosive_under_certain_conditions"],
+    explanation:"A common fertilizer salt; while stable under normal storage, it can decompose hazardously if strongly heated or contaminated, which is why its industrial handling is tightly regulated."},
+  "CaSO₄":{name:"Calcium Sulfate (Gypsum)", formula:"CaSO₄", category:"Salt (Sulfate)",
+    uses:["Plaster of Paris / drywall","Cement additive","Soil conditioner","Food additive (firming agent)"],
+    properties:{state:"Solid",color:"White",density:"2.96 g/cm³",melt:"1460 °C",boil:"—",solubility:"Slightly soluble",odor:"Odorless"},
+    prep:"Occurs naturally as gypsum rock; also a by-product of flue-gas desulfurization.",
+    safety:["safe"],
+    explanation:"Forms a hard, interlocking crystal structure when rehydrated after being calcined, which is why it's used in plaster and drywall."},
+  "CuSO₄":{name:"Copper(II) Sulfate", formula:"CuSO₄", category:"Salt (Sulfate)",
+    uses:["Fungicide / algaecide (agriculture)","Electroplating baths","Analytical chemistry (Fehling's/Biuret tests)","Blue pigment"],
+    properties:{state:"Solid (pentahydrate is blue)",color:"Blue (hydrated)",density:"3.60 g/cm³",melt:"110 °C (loses water)",boil:"650 °C (decomposes)",solubility:"203 g/L water",odor:"Odorless"},
+    prep:"Made by reacting copper oxide or copper metal with sulfuric acid.",
+    safety:["toxic","irritant"],
+    explanation:"The characteristic blue color comes from water molecules coordinated around the Cu²⁺ ion in the crystal."},
+  "AgNO₃":{name:"Silver Nitrate", formula:"AgNO₃", category:"Salt (Nitrate)",
+    uses:["Photographic film (historic)","Silver plating","Medical antiseptic (wound care)","Chemical analysis (halide testing)"],
+    properties:{state:"Solid",color:"White (darkens in light)",density:"4.35 g/cm³",melt:"212 °C",boil:"440 °C (decomposes)",solubility:"Very soluble",odor:"Odorless"},
+    prep:"Made by dissolving silver metal in nitric acid.",
+    safety:["corrosive","light_sensitive"],
+    explanation:"Highly soluble silver salt; reacts with halide ions to give insoluble silver halide precipitates, a classic identification test."},
+});
+
+/* =========================================================================
+   STATE
+   ========================================================================= */
+const state = {
+  selected:{}, // symbol -> qty
+  conditions:new Set(),
+  history:[],  // {time, equation, name, formula, favorite}
+  currentResult:null, // {variants:[...], activeIndex, key}
+  activeTab:"overview",
+};
+
+/* =========================================================================
+   RENDER: PERIODIC TABLE / SEARCH
+   ========================================================================= */
+const grid = document.getElementById("periodic-grid");
+PERIODIC_ORDER.forEach(sym=>{
+  const el = ELEMENTS[sym];
+  const tile = document.createElement("div");
+  tile.className = `el-tile cat-${el.cat}`;
+  tile.draggable = true;
+  tile.dataset.sym = sym;
+  tile.innerHTML = `<span class="num">${el.num}</span><span class="sym">${sym}</span>`;
+  tile.title = el.name;
+  tile.addEventListener("click", ()=>toggleElement(sym));
+  tile.addEventListener("dragstart", e=>{ e.dataTransfer.setData("text/plain", sym); });
+  grid.appendChild(tile);
+});
+
+document.getElementById("el-search").addEventListener("input", e=>{
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".el-tile").forEach(tile=>{
+    const sym = tile.dataset.sym;
+    const el = ELEMENTS[sym];
+    const match = !q || sym.toLowerCase().includes(q) || el.name.toLowerCase().includes(q);
+    tile.classList.toggle("hidden", !match);
+  });
+});
+
+function toggleElement(sym){
+  if(state.selected[sym]){
+    // already selected -> bump quantity
+    if(state.selected[sym] < 9) state.selected[sym]++;
+  } else {
+    const count = Object.keys(state.selected).length;
+    if(count >= 6){ flashHint("Maximum of 6 distinct elements."); return; }
+    state.selected[sym] = 1;
+  }
+  renderSelected();
+}
+function removeElement(sym){ delete state.selected[sym]; renderSelected(); }
+function changeQty(sym, delta){
+  state.selected[sym] = Math.max(1, Math.min(9, (state.selected[sym]||1)+delta));
+  renderSelected();
+}
+function flashHint(msg){
+  const h = document.getElementById("dropzone-hint");
+  const old = h.textContent;
+  h.textContent = msg;
+  setTimeout(()=>{ if(h.textContent===msg) h.textContent = old; }, 1800);
+}
+
+function renderSelected(){
+  document.querySelectorAll(".el-tile").forEach(t=>{
+    t.classList.toggle("selected", !!state.selected[t.dataset.sym]);
+  });
+  const list = document.getElementById("selected-list");
+  const empty = document.getElementById("selected-empty");
+  const syms = Object.keys(state.selected);
+  list.innerHTML = "";
+  empty.style.display = syms.length ? "none" : "block";
+  syms.forEach(sym=>{
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.innerHTML = `
+      <span>${sym}${state.selected[sym]>1?"<sub>"+state.selected[sym]+"</sub>":""} <span style="color:var(--ink-2);font-size:11px;">${ELEMENTS[sym].name}</span></span>
+      <span class="qty-controls">
+        <button data-act="minus">−</button>
+        <span>${state.selected[sym]}</span>
+        <button data-act="plus">+</button>
+        <button class="rm" data-act="rm">✕</button>
+      </span>`;
+    chip.querySelector('[data-act="plus"]').onclick = ()=>changeQty(sym,1);
+    chip.querySelector('[data-act="minus"]').onclick = ()=>changeQty(sym,-1);
+    chip.querySelector('[data-act="rm"]').onclick = ()=>removeElement(sym);
+    list.appendChild(chip);
+  });
+  renderDropzonePreview();
+}
+
+/* drag/drop into workspace */
+const dropzone = document.getElementById("dropzone");
+dropzone.addEventListener("dragover", e=>{ e.preventDefault(); dropzone.classList.add("dragover"); });
+dropzone.addEventListener("dragleave", ()=> dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", e=>{
+  e.preventDefault(); dropzone.classList.remove("dragover");
+  const sym = e.dataTransfer.getData("text/plain");
+  if(ELEMENTS[sym]) toggleElement(sym);
+});
+
+function renderDropzonePreview(){
+  const syms = Object.keys(state.selected);
+  if(!syms.length){
+    dropzone.innerHTML = `<span class="hint" id="dropzone-hint">Drag elements here, or use the picker on the left →</span>`;
+    return;
+  }
+  const parts = syms.map((s,i)=>{
+    const qty = state.selected[s];
+    return `<span class="atom-badge">${qty>1?qty:""}${s}${qty>1?"<sub></sub>":""}</span>`;
+  });
+  dropzone.innerHTML = `<div class="equation-line">${parts.join('<span style="color:var(--ink-2);">+</span>')} <span class="arrow">→</span> <span style="color:var(--ink-2);font-size:14px;">?</span></div>`;
+}
+
+/* ---------- conditions ---------- */
+const condGrid = document.getElementById("conditions-grid");
+CONDITIONS.forEach(c=>{
+  const tag = document.createElement("button");
+  tag.className = "cond-tag";
+  tag.textContent = c.label;
+  tag.onclick = ()=>{
+    if(state.conditions.has(c.id)) state.conditions.delete(c.id); else state.conditions.add(c.id);
+    tag.classList.toggle("active");
+  };
+  tag.style.background = "none"; tag.style.border="1px solid var(--glass-border)"; tag.style.cursor="pointer";
+  condGrid.appendChild(tag);
+});
+
+/* =========================================================================
+   REACTION MATCHING
+   ========================================================================= */
+function currentKey(){
+  return Object.keys(state.selected).sort().join(",");
+}
+
+function runReaction(){
+  const syms = Object.keys(state.selected);
+  if(syms.length < 2){
+    renderNoReaction("Select at least 2 elements to look for a reaction.");
+    return;
+  }
+  const noble = nobleGasNote(syms);
+  if(noble){ renderNoReaction(noble); return; }
+
+  const key = syms.sort().join(",");
+  if(KNOWN_NO_REACTION[key]){ renderNoReaction(KNOWN_NO_REACTION[key]); return; }
+
+  const variants = REACTIONS[key];
+  if(!variants){
+    renderNoReaction(`There's no well-established, verifiable direct reaction between ${syms.map(s=>ELEMENTS[s].name).join(" and ")} in this simulator's curated dataset. Many element combinations either genuinely don't react directly, or only form compounds through multi-step industrial processes rather than a single direct combination — try the Compound Search instead, or experiment with a different pair.`);
+    return;
+  }
+
+  // filter variants by selected conditions: a variant is eligible if none of its
+  // blockingConditions are active, and (it has no requiredConditions, or all required ones are active)
+  const activeConds = state.conditions;
+  let eligible = variants.filter(va=>{
+    if(va.blockingConditions.some(b=>activeConds.has(b))) return false;
+    if(va.requiredConditions.length && !va.requiredConditions.every(r=>activeConds.has(r))) return false;
+    return true;
+  });
+  // if nothing matches strictly, but some variants have zero requirements, fall back to those
+  if(!eligible.length){
+    eligible = variants.filter(va=>va.requiredConditions.length===0 && !va.blockingConditions.some(b=>activeConds.has(b)));
+  }
+  if(!eligible.length){
+    renderNoReaction(`Under the selected conditions, none of the known pathways for ${syms.map(s=>ELEMENTS[s].name).join(" and ")} apply. Try adjusting the conditions (e.g. add heat, a catalyst, or remove a blocking condition like an inert atmosphere).`);
+    return;
+  }
+
+  state.currentResult = {variants:eligible, activeIndex:0, key, reactantSyms:syms};
+  pushHistory(eligible[0], syms);
+  renderResults();
+}
+
+document.getElementById("btn-run").onclick = runReaction;
+document.getElementById("btn-clear").onclick = ()=>{
+  state.selected = {}; state.conditions.clear();
+  document.querySelectorAll(".cond-tag").forEach(t=>t.classList.remove("active"));
+  state.currentResult = null;
+  renderSelected();
+  document.getElementById("results-body").innerHTML = `<div class="empty-state"><span class="big">⚗</span>Select elements and run a reaction to see results here.</div>`;
+  renderTabContent();
+};
+
+/* =========================================================================
+   RENDER: RESULTS
+   ========================================================================= */
+function renderNoReaction(reason){
+  state.currentResult = null;
+  document.getElementById("results-body").innerHTML = `
+    <div class="no-reaction-box">
+      <div class="x">⊘</div>
+      <h3 style="font-family:var(--font-display);font-weight:600;margin:8px 0 6px;">No Reaction</h3>
+      <p style="font-size:12.8px;color:var(--ink-1);line-height:1.55;">${reason}</p>
+    </div>`;
+  renderTabContent();
+}
+
+const SAFETY_LABELS = {
+  toxic:{cls:"toxic",label:"Toxic"},
+  corrosive:{cls:"corrosive",label:"Corrosive"},
+  explosive:{cls:"explosive",label:"Explosive"},
+  explosive_caution:{cls:"explosive",label:"Explosive risk (fine powder)"},
+  explosive_under_certain_conditions:{cls:"explosive",label:"Explosive (under abuse conditions)"},
+  flammable:{cls:"flammable",label:"Flammable"},
+  flammable_reactant:{cls:"flammable",label:"Flammable reactant"},
+  flammable_reactants:{cls:"flammable",label:"Flammable reactants"},
+  oxidizer:{cls:"oxidizer",label:"Oxidizer"},
+  radioactive:{cls:"radioactive",label:"Radioactive"},
+  safe:{cls:"safe",label:"Safe under normal conditions"},
+  safe_product:{cls:"safe",label:"Product is safe under normal conditions"},
+  safe_normal:{cls:"safe",label:"Safe at normal concentration"},
+  corrosive_reactant:{cls:"corrosive",label:"Corrosive reactant"},
+  corrosive_product:{cls:"corrosive",label:"Corrosive product"},
+  asphyxiant_high_conc:{cls:"toxic",label:"Asphyxiant at high concentration"},
+  light_sensitive:{cls:"oxidizer",label:"Light-sensitive"},
+  irritant:{cls:"toxic",label:"Irritant"},
+};
+
+function renderResults(){
+  const r = state.currentResult;
+  if(!r){ return; }
+  const body = document.getElementById("results-body");
+  const variant = r.variants[r.activeIndex];
+
+  let switcher = "";
+  if(r.variants.length > 1){
+    switcher = `<div class="product-switch">${r.variants.map((va,i)=>
+      `<button data-i="${i}" class="${i===r.activeIndex?'active':''}">${va.formula}</button>`).join("")}</div>
+      <p class="note" style="margin-bottom:6px;">Multiple products are possible from these elements — the active conditions determine which path is favored. Switch between them above.</p>`;
+  }
+
+  const energyPct = Math.round((variant.energyLevel||0.5)*100);
+  const energyColor = variant.energy === "exothermic" ? "linear-gradient(90deg,#e8a857,#e2647a)" : "linear-gradient(90deg,#5fd4d6,#a78bdc)";
+
+  body.innerHTML = `
+    ${switcher}
+    <div class="result-head">
+      <p class="name">${variant.name}</p>
+      <p class="formula">${variant.formula}</p>
+      <div class="badge-row">
+        <span class="badge type">${variant.type}</span>
+        <span class="badge ${variant.energy==='exothermic'?'exo':'endo'}">${variant.energy}</span>
+      </div>
+      <div class="energy-meter"><div class="fill" style="width:${energyPct}%;background:${energyColor};"></div></div>
+    </div>
+
+    <div class="section-block">
+      <h3>Balanced Equation</h3>
+      <p style="font-family:var(--font-mono);font-size:14px;color:var(--cyan);">${variant.equation}</p>
+    </div>
+
+    <div class="section-block">
+      <h3>Safety</h3>
+      <div class="safety-row">${variant.safety.map(s=>{
+        const meta = SAFETY_LABELS[s] || {cls:"safe",label:s};
+        return `<span class="hazard ${meta.cls}">${meta.label}</span>`;
+      }).join("")}</div>
+    </div>
+
+    <div class="section-block">
+      <h3>Reaction Conditions</h3>
+      <p>${variant.conditionsText}</p>
+    </div>
+
+    <div class="section-block">
+      <h3>Real-World Uses</h3>
+      <div class="uses-list">${variant.uses.map(u=>`<span>${u}</span>`).join("")}</div>
+    </div>
+
+    <div class="section-block">
+      <h3>Physical Properties</h3>
+      <table class="kv-table">
+        ${Object.entries(variant.properties).map(([k,val])=>`<tr><td>${k}</td><td>${val}</td></tr>`).join("")}
+      </table>
+    </div>
+
+    <div class="section-block">
+      <h3>Explanation</h3>
+      <p>${variant.explanation}</p>
+    </div>
+  `;
+
+  if(r.variants.length>1){
+    body.querySelectorAll(".product-switch button").forEach(btn=>{
+      btn.onclick = ()=>{ r.activeIndex = parseInt(btn.dataset.i,10); renderResults(); renderTabContent(); };
+    });
+  }
+  renderTabContent();
+}
+
+/* =========================================================================
+   TABS
+   ========================================================================= */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    state.activeTab = btn.dataset.tab;
+    document.getElementById("pane-"+btn.dataset.tab).classList.add("active");
+    renderTabContent();
+  };
+});
+
+function renderTabContent(){
+  const r = state.currentResult;
+  const panes = {
+    overview: document.getElementById("pane-overview"),
+    lewis: document.getElementById("pane-lewis"),
+    bohr: document.getElementById("pane-bohr"),
+    viewer3d: document.getElementById("pane-viewer3d"),
+    bonding: document.getElementById("pane-bonding"),
+  };
+  if(!r){
+    Object.values(panes).forEach(p=> p.innerHTML = `<div class="empty-state"><span class="big">○</span>Run a reaction to generate this view.</div>`);
+    return;
+  }
+  const variant = r.variants[r.activeIndex];
+  panes.overview.innerHTML = renderOverviewSVG(variant);
+  panes.lewis.innerHTML = renderLewisSVG(variant);
+  panes.bohr.innerHTML = renderBohrPane(r.reactantSyms);
+  mountViewer3D(panes.viewer3d, variant);
+  panes.bonding.innerHTML = renderBondingSVG(variant);
+}
+
+/* ---------- OVERVIEW: simple structural snapshot ---------- */
+function renderOverviewSVG(variant){
+  return `
+    <svg viewBox="0 0 360 200" width="340">
+      <text x="180" y="40" text-anchor="middle" font-size="26" fill="var(--ink-0)" class="atom-label">${variant.formula}</text>
+      <text x="180" y="64" text-anchor="middle" font-size="12" fill="var(--ink-2)">${variant.name}</text>
+      <text x="180" y="120" text-anchor="middle" font-size="14" fill="var(--cyan)" font-family="var(--font-mono)">${variant.equation}</text>
+      <text x="180" y="150" text-anchor="middle" font-size="11" fill="var(--ink-2)">${variant.type} · ${variant.energy}</text>
+    </svg>
+    <p class="viewer-caption">Use the tabs above for Lewis structure, Bohr models, 3D viewer, and bond-formation animation.</p>`;
+}
+
+/* ---------- LEWIS STRUCTURE GENERATOR ---------- */
+function renderLewisSVG(variant){
+  const L = variant.lewis;
+  if(!L) return `<div class="empty-state">No Lewis structure data for this compound.</div>`;
+  const W=340,H=300,cx=W/2,cy=H/2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="320">`;
+
+  if(L.bondType === "covalent"){
+    const n = L.bonds.length;
+    const radius = 95;
+    svg += `<circle cx="${cx}" cy="${cy}" r="22" fill="rgba(255,255,255,0.05)" stroke="var(--glass-border)"/>`;
+    svg += `<text x="${cx}" y="${cy+5}" text-anchor="middle" class="atom-label" fill="var(--ink-0)">${L.central}</text>`;
+    // lone pairs on central atom, placed in gaps between bonds
+    const lp = L.centralLonePairs||0;
+    for(let i=0;i<lp;i++){
+      const ang = (Math.PI*2*i/Math.max(lp,1)) + Math.PI/n;
+      const lx = cx+Math.cos(ang)*30, ly = cy+Math.sin(ang)*30;
+      svg += `<circle cx="${lx-3}" cy="${ly}" r="2.4" class="lone-pair-dot"/><circle cx="${lx+3}" cy="${ly}" r="2.4" class="lone-pair-dot"/>`;
+    }
+    L.bonds.forEach((b,i)=>{
+      const ang = (Math.PI*2*i/n) - Math.PI/2;
+      const ax = cx+Math.cos(ang)*radius, ay = cy+Math.sin(ang)*radius;
+      // bond lines (order = number of lines)
+      for(let k=0;k<b.order;k++){
+        const off = (k-(b.order-1)/2)*4;
+        const dx = Math.cos(ang+Math.PI/2)*off, dy = Math.sin(ang+Math.PI/2)*off;
+        svg += `<line x1="${cx+Math.cos(ang)*26+dx}" y1="${cy+Math.sin(ang)*26+dy}" x2="${ax-Math.cos(ang)*16+dx}" y2="${ay-Math.sin(ang)*16+dy}" stroke="var(--cyan)" stroke-width="2"/>`;
+      }
+      svg += `<circle cx="${ax}" cy="${ay}" r="17" fill="rgba(255,255,255,0.04)" stroke="var(--glass-border)"/>`;
+      svg += `<text x="${ax}" y="${ay+4}" text-anchor="middle" class="atom-label" fill="var(--ink-0)" font-size="12">${b.atom}</text>`;
+      for(let i2=0;i2<b.lonePairs;i2++){
+        const lang = ang + (i2-((b.lonePairs-1)/2))*0.7;
+        const lx = ax+Math.cos(lang)*30, ly = ay+Math.sin(lang)*30;
+        svg += `<circle cx="${lx-2.5}" cy="${ly}" r="2.2" class="lone-pair-dot"/><circle cx="${lx+2.5}" cy="${ly}" r="2.2" class="lone-pair-dot"/>`;
+      }
+    });
+  } else if(L.bondType === "ionic"){
+    svg += `
+      <text x="${cx-75}" y="${cy}" text-anchor="middle" font-size="22" fill="var(--ink-0)" class="atom-label">[${L.cation.symbol}]<tspan baseline-shift="super" font-size="13" fill="var(--amber)">${L.cation.charge}</tspan></text>
+      <text x="${cx+75}" y="${cy}" text-anchor="middle" font-size="22" fill="var(--ink-0)" class="atom-label">[${L.anion.symbol}<tspan font-size="9" dx="2">${'•'.repeat(Math.min(L.anion.dots,8))}</tspan>]<tspan baseline-shift="super" font-size="13" fill="var(--lime)">${L.anion.charge}</tspan></text>
+      <line x1="${cx-40}" y1="${cy-40}" x2="${cx-10}" y2="${cy-10}" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#arrow)"/>
+      <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--cyan)"/></marker></defs>
+      <text x="${cx}" y="${cy-50}" text-anchor="middle" font-size="10" fill="var(--ink-2)">electron transferred</text>`;
+  }
+  svg += `</svg>`;
+  const note = L.bondType==="ionic"
+    ? `Ionic bond: ${L.cation.symbol} loses electron(s) to become ${L.cation.symbol}${L.cation.charge}; ${L.anion.symbol} gains them to become ${L.anion.symbol}${L.anion.charge}, completing its outer shell.`
+    : `Covalent bonds: lines = shared electron pairs (double lines = double bond, triple = triple bond); paired dots = lone pairs not involved in bonding.`;
+  return svg + `<p class="viewer-caption">${note}</p>`;
+}
+
+/* ---------- BOHR MODEL GENERATOR ---------- */
+function bohrSVG(sym){
+  const el = ELEMENTS[sym];
+  const size = 170, cx=size/2, cy=size/2;
+  let svg = `<svg viewBox="0 0 ${size} ${size}" width="150" height="150">`;
+  svg += `<circle cx="${cx}" cy="${cy}" r="9" fill="var(--amber)"/><text x="${cx}" y="${cy+3}" text-anchor="middle" font-size="8" fill="#1a0f00" class="atom-label">${sym}</text>`;
+  el.shells.forEach((count,i)=>{
+    const r = 18 + i*16;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>`;
+    for(let e=0;e<count;e++){
+      const ang = (Math.PI*2*e/count) - Math.PI/2;
+      const ex = cx+Math.cos(ang)*r, ey = cy+Math.sin(ang)*r;
+      svg += `<circle cx="${ex}" cy="${ey}" r="2.6" class="electron-dot"/>`;
+    }
+  });
+  svg += `</svg>`;
+  return `<div style="text-align:center;">${svg}<div style="font-size:11px;color:var(--ink-2);font-family:var(--font-mono);">${sym} — ${el.name}<br>Z=${el.num} · shells: ${el.shells.join("-")}</div></div>`;
+}
+function renderBohrPane(syms){
+  return `<div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;">${syms.map(bohrSVG).join("")}</div>
+    <p class="viewer-caption">Each ring is an electron shell; dots are electrons. Outer-shell ("valence") electrons determine how the atom bonds.</p>`;
+}
+
+/* ---------- 3D-STYLE VIEWER (CSS 3D transforms, no libraries) ---------- */
+function geometryPositions(geo){
+  // returns array of {x,y,z} for atoms[0..n-1] in geo.atoms, in arbitrary units
+  const L = 60; // bond length unit
+  switch(geo.type){
+    case "linear":
+      if(geo.atoms.length===2) return [{x:-L/2,y:0,z:0},{x:L/2,y:0,z:0}];
+      return [{x:-L,y:0,z:0},{x:0,y:0,z:0},{x:L,y:0,z:0}];
+    case "bent": {
+      const half = (geo.angle||104.5)*Math.PI/360;
+      return [{x:0,y:0,z:0},{x:-L*Math.sin(half),y:L*Math.cos(half),z:0},{x:L*Math.sin(half),y:L*Math.cos(half),z:0}];
+    }
+    case "trigonalPlanar": {
+      const pts=[{x:0,y:0,z:0}];
+      for(let i=0;i<3;i++){ const a=Math.PI*2*i/3 - Math.PI/2; pts.push({x:Math.cos(a)*L,y:Math.sin(a)*L,z:0}); }
+      return pts;
+    }
+    case "trigonalPyramidal": {
+      const pts=[{x:0,y:-10,z:14}];
+      for(let i=0;i<3;i++){ const a=Math.PI*2*i/3 - Math.PI/2; pts.push({x:Math.cos(a)*L*0.85,y:Math.sin(a)*L*0.85+18,z:-12}); }
+      return pts;
+    }
+    case "tetrahedral": {
+      return [{x:0,y:0,z:0},
+        {x:0,y:-L,z:0},{x:L*0.94,y:L*0.33,z:0},
+        {x:-L*0.47,y:L*0.33,z:L*0.82},{x:-L*0.47,y:L*0.33,z:-L*0.82}];
+    }
+    case "ionicPair":
+      return [{x:-L/2,y:0,z:0},{x:L/2,y:0,z:0}];
+    default:
+      return geo.atoms.map((a,i)=>({x:(i-geo.atoms.length/2)*L,y:0,z:0}));
+  }
+}
+function mountViewer3D(pane, variant){
+  const geo = variant.geometry;
+  if(!geo){ pane.innerHTML = `<div class="empty-state">No 3D geometry data for this compound.</div>`; return; }
+  const positions = geometryPositions(geo);
+  const atoms = geo.atoms;
+  let atomsHTML = "", bondsHTML = "";
+  const atomR = 34;
+  atoms.forEach((a,i)=>{
+    const p = positions[i];
+    atomsHTML += `<div class="atom3d" style="width:${atomR}px;height:${atomR}px;left:${140-atomR/2+p.x}px;top:${140-atomR/2-p.y}px;background:${a.color};transform:translateZ(${p.z}px);">${a.symbol}</div>`;
+  });
+  // bonds: connect atom 0 (or sequential pair for chains) — connect every atom to the first for simple star topology, except linear chains
+  if(geo.type==="linear" && atoms.length===3){
+    bondsHTML += bond3d(positions[0],positions[1]);
+    bondsHTML += bond3d(positions[1],positions[2]);
+  } else if(geo.type==="ionicPair" || (geo.type==="linear" && atoms.length===2)){
+    bondsHTML += bond3d(positions[0],positions[1]);
+  } else {
+    for(let i=1;i<positions.length;i++) bondsHTML += bond3d(positions[0],positions[i]);
+  }
+
+  pane.innerHTML = `
+    <div class="viewer3d-wrap">
+      <div class="scene3d"><div class="molecule3d" id="mol3d">${bondsHTML}${atomsHTML}</div></div>
+      <div class="viewer3d-controls">
+        <button class="btn small" id="v3d-spin">Auto-rotate</button>
+        <input type="range" min="40" max="180" value="100" id="v3d-zoom">
+        <button class="btn small" id="v3d-reset">Reset</button>
+      </div>
+      <p class="viewer-caption">${geo.type==="ionicPair" ? "Simplified ion-pair view of an ionic lattice fragment." : "Drag to rotate · slider to zoom"} — geometry: ${labelGeo(geo.type)}</p>
+    </div>`;
+
+  const mol = pane.querySelector("#mol3d");
+  let rotX=-15, rotY=20, dragging=false, lastX=0, lastY=0, spinning=false, spinTimer=null;
+  function apply(){ mol.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`; }
+  apply();
+  mol.addEventListener("pointerdown", e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; mol.style.cursor="grabbing"; });
+  window.addEventListener("pointerup", ()=>{ dragging=false; mol.style.cursor="grab"; });
+  window.addEventListener("pointermove", e=>{
+    if(!dragging) return;
+    rotY += (e.clientX-lastX)*0.6; rotX -= (e.clientY-lastY)*0.6;
+    lastX=e.clientX; lastY=e.clientY; apply();
+  });
+  pane.querySelector("#v3d-zoom").addEventListener("input", e=>{
+    pane.querySelector(".scene3d").style.width = e.target.value+"px";
+    pane.querySelector(".scene3d").style.height = e.target.value+"px";
+  });
+  pane.querySelector("#v3d-reset").onclick = ()=>{ rotX=-15; rotY=20; apply(); };
+  pane.querySelector("#v3d-spin").onclick = (e)=>{
+    spinning = !spinning;
+    e.target.textContent = spinning ? "Stop" : "Auto-rotate";
+    if(spinning){ spinTimer = setInterval(()=>{ rotY += 1.2; apply(); }, 30); }
+    else { clearInterval(spinTimer); }
+  };
+}
+function bond3d(p1,p2){
+  const dx=p2.x-p1.x, dy=p2.y-p1.y, dz=p2.z-p1.z;
+  const len = Math.sqrt(dx*dx+dy*dy+dz*dz);
+  const midx = 140+(p1.x+p2.x)/2, midy = 140-(p1.y+p2.y)/2, midz=(p1.z+p2.z)/2;
+  const angleZ = Math.atan2(dy,dx)*180/Math.PI;
+  return `<div class="bond3d" style="width:${len}px;height:4px;left:${midx-len/2}px;top:${midy-2}px;transform:translateZ(${midz}px) rotateZ(${-angleZ}deg);"></div>`;
+}
+function labelGeo(t){
+  return {linear:"linear",bent:"bent (V-shaped)",trigonalPlanar:"trigonal planar",
+    trigonalPyramidal:"trigonal pyramidal",tetrahedral:"tetrahedral",ionicPair:"ionic lattice (simplified)"}[t]||t;
+}
+
+/* ---------- BOND-FORMATION ANIMATION ---------- */
+function renderBondingSVG(variant){
+  const L = variant.lewis;
+  if(!L) return `<div class="empty-state">No bond-animation data for this compound.</div>`;
+  const W=340,H=220;
+  if(L.bondType==="ionic"){
+    return `
+      <svg viewBox="0 0 ${W} ${H}" width="320">
+        <circle cx="90" cy="110" r="26" fill="rgba(232,168,87,0.18)" stroke="var(--amber)"/>
+        <text x="90" y="115" text-anchor="middle" class="atom-label" fill="var(--ink-0)">${L.cation.symbol}</text>
+        <circle cx="250" cy="110" r="30" fill="rgba(159,214,107,0.18)" stroke="var(--lime)"/>
+        <text x="250" y="115" text-anchor="middle" class="atom-label" fill="var(--ink-0)">${L.anion.symbol}</text>
+        <circle r="3.2" class="electron-dot">
+          <animateMotion dur="1.6s" repeatCount="indefinite" path="M90,98 C150,40 200,70 248,98"/>
+        </circle>
+        <text x="170" y="40" text-anchor="middle" font-size="10" fill="var(--ink-2)">electron transfer →</text>
+      </svg>
+      <p class="viewer-caption">Watch the electron move from the metal (loses it, becomes a cation) to the non-metal (gains it, becomes an anion). The resulting opposite charges attract — an ionic bond.</p>`;
+  }
+  // covalent: animate shared electrons orbiting the bond midpoint between central and first ligand
+  const n = L.bonds.length;
+  let pairs = "";
+  for(let i=0;i<n;i++){
+    const ang = (Math.PI*2*i/n) - Math.PI/2;
+    const cx=170, cy=110, r=80;
+    const ax = cx+Math.cos(ang)*r, ay = cy+Math.sin(ang)*r;
+    const midx=(cx+ax)/2, midy=(cy+ay)/2;
+    pairs += `
+      <line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+      <circle r="3" class="electron-dot"><animateMotion dur="${1.2+i*0.1}s" repeatCount="indefinite"
+        path="M${midx-9},${midy} a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"/></circle>`;
+  }
+  return `
+    <svg viewBox="0 0 ${W} ${H}" width="320">
+      <circle cx="170" cy="110" r="24" fill="rgba(95,212,214,0.15)" stroke="var(--cyan)"/>
+      <text x="170" y="115" text-anchor="middle" class="atom-label" fill="var(--ink-0)">${L.central}</text>
+      ${pairs}
+    </svg>
+    <p class="viewer-caption">Each orbiting pair of dots represents a shared electron pair (a covalent bond) — both atoms contribute electrons and the pair counts toward both atoms' outer shells.</p>`;
+}
+
+/* =========================================================================
+   HISTORY
+   ========================================================================= */
+function pushHistory(variant, syms){
+  state.history.unshift({
+    id: Date.now()+Math.random(),
+    time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),
+    equation: variant.equation, name: variant.name, formula: variant.formula,
+    syms: syms.slice(), conditions:[...state.conditions],
+    favorite:false,
+  });
+  if(state.history.length > 40) state.history.pop();
+}
+function renderHistory(){
+  const list = document.getElementById("history-list");
+  if(!state.history.length){ list.innerHTML = `<div id="history-empty">No reactions run yet this session.</div>`; return; }
+  list.innerHTML = state.history.map(h=>`
+    <div class="history-item" data-id="${h.id}">
+      <div>
+        <div class="eq">${h.equation}</div>
+        <div style="font-size:11px;color:var(--ink-2);">${h.name} · ${h.time}</div>
+      </div>
+      <div class="actions">
+        <button class="fav ${h.favorite?'on':''}" data-act="fav" title="Favorite">★</button>
+        <button data-act="repeat" title="Repeat">↺</button>
+        <button data-act="del" title="Delete">✕</button>
+      </div>
+    </div>`).join("");
+  list.querySelectorAll(".history-item").forEach(item=>{
+    const id = parseFloat(item.dataset.id);
+    const h = state.history.find(x=>x.id===id);
+    item.querySelector('[data-act="fav"]').onclick = ()=>{ h.favorite=!h.favorite; renderHistory(); };
+    item.querySelector('[data-act="del"]').onclick = ()=>{ state.history = state.history.filter(x=>x.id!==id); renderHistory(); };
+    item.querySelector('[data-act="repeat"]').onclick = ()=>{
+      state.selected = {}; h.syms.forEach(s=>state.selected[s]=(state.selected[s]||0)+1);
+      state.conditions = new Set(h.conditions);
+      document.querySelectorAll(".cond-tag").forEach(t=> t.classList.toggle("active", state.conditions.has(t._condId)));
+      renderSelected(); runReaction();
+      closeOverlay("history-overlay");
+    };
+  });
+}
+// attach condition ids for repeat-matching
+CONDITIONS.forEach((c,i)=>{ condGrid.children[i]._condId = c.id; });
+
+/* =========================================================================
+   COMPOUND SEARCH
+   ========================================================================= */
+function renderSearchResults(query){
+  const q = query.trim().toLowerCase();
+  const entries = Object.values(COMPOUNDS).filter(c=>
+    !q || c.name.toLowerCase().includes(q) || c.formula.toLowerCase().includes(q));
+  const box = document.getElementById("search-results");
+  if(!entries.length){ box.innerHTML = `<div id="search-empty">No matching compounds found.</div>`; return; }
+  box.innerHTML = entries.slice(0,60).map(c=>`
+    <div class="search-result-item" data-formula="${c.formula}">
+      <span class="nm">${c.name}</span><span class="fm">${c.formula}</span>
+    </div>`).join("");
+  box.querySelectorAll(".search-result-item").forEach(item=>{
+    item.onclick = ()=> showCompoundDetail(COMPOUNDS[item.dataset.formula]);
+  });
+}
+function showCompoundDetail(c){
+  document.getElementById("detail-title").textContent = `${c.name} (${c.formula})`;
+  document.getElementById("detail-body").innerHTML = `
+    <p class="formula" style="font-size:26px;">${c.formula}</p>
+    <div class="section-block" style="border-top:none;padding-top:0;">
+      <h3>Category</h3><p>${c.category}</p>
+    </div>
+    <div class="section-block">
+      <h3>Preparation</h3><p>${c.prep}</p>
+    </div>
+    <div class="section-block">
+      <h3>Real-World Uses</h3>
+      <div class="uses-list">${c.uses.map(u=>`<span>${u}</span>`).join("")}</div>
+    </div>
+    <div class="section-block">
+      <h3>Physical Properties</h3>
+      <table class="kv-table">${Object.entries(c.properties).map(([k,val])=>`<tr><td>${k}</td><td>${val}</td></tr>`).join("")}</table>
+    </div>
+    <div class="section-block">
+      <h3>Safety</h3>
+      <div class="safety-row">${c.safety.map(s=>{ const meta=SAFETY_LABELS[s]||{cls:"safe",label:s}; return `<span class="hazard ${meta.cls}">${meta.label}</span>`; }).join("")}</div>
+    </div>
+    <div class="section-block">
+      <h3>Chemical Properties / Notes</h3><p>${c.explanation}</p>
+    </div>`;
+  openOverlay("detail-overlay");
+}
+
+/* =========================================================================
+   OVERLAY HELPERS
+   ========================================================================= */
+function openOverlay(id){ document.getElementById(id).classList.add("open"); }
+function closeOverlay(id){ document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(btn=> btn.onclick = ()=> closeOverlay(btn.dataset.close));
+document.querySelectorAll(".overlay").forEach(ov=>{
+  ov.addEventListener("click", e=>{ if(e.target===ov) closeOverlay(ov.id); });
+});
+document.getElementById("btn-search").onclick = ()=>{ openOverlay("search-overlay"); renderSearchResults(""); document.getElementById("search-input").focus(); };
+document.getElementById("btn-history").onclick = ()=>{ openOverlay("history-overlay"); renderHistory(); };
+document.getElementById("search-input").addEventListener("input", e=> renderSearchResults(e.target.value));
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+renderSelected();
+renderTabContent();
+</script>
+</body>
+</html>
