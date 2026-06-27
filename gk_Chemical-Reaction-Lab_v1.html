@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemical Combination Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Fira+Code:wght@400;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e1b4b);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-mono { font-family: 'Fira Code', monospace; }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .element-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .element-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+            border-color: rgba(56, 189, 248, 0.8);
+        }
+
+        /* Subtle grid background for the workspace */
+        .workspace-bg {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* SVG Molecule Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col h-screen">
+
+    <header class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500">Chemical Combination Lab</h1>
+            <p class="text-slate-400 text-sm mt-1">Interactive Synthesis Simulator</p>
+        </div>
+        <div class="glass-panel px-4 py-2 text-sm flex gap-4">
+            <span class="text-cyan-400">● Live Environment</span>
+            <span>Temp: <span id="temp-display">298K (Standard)</span></span>
+        </div>
+    </header>
+
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-grow h-full">
+        
+        <section class="glass-panel col-span-1 lg:col-span-3 p-5 flex flex-col">
+            <h2 class="text-xl font-semibold mb-4 text-cyan-300 border-b border-white/10 pb-2">Available Elements</h2>
+            <div id="element-grid" class="grid grid-cols-3 gap-3 overflow-y-auto pr-2">
+                </div>
+            
+            <h2 class="text-xl font-semibold mt-6 mb-4 text-cyan-300 border-b border-white/10 pb-2">Conditions</h2>
+            <select id="reaction-conditions" class="bg-slate-800 text-white border border-slate-600 rounded p-2 focus:ring-cyan-500 focus:border-cyan-500 w-full outline-none transition-all">
+                <option value="room_temp">Room Temperature</option>
+                <option value="heat">High Temperature (Heat)</option>
+                <option value="spark">Electric Spark</option>
+            </select>
+        </section>
+
+        <section class="glass-panel col-span-1 lg:col-span-5 p-5 flex flex-col relative workspace-bg">
+            <h2 class="text-xl font-semibold mb-2 text-white drop-shadow-md">Reaction Chamber</h2>
+            <p class="text-xs text-slate-400 mb-4">Click elements on the left to add them to the chamber.</p>
+            
+            <div id="workspace-area" class="flex-grow flex items-center justify-center flex-wrap gap-4 min-h-[200px] border-2 border-dashed border-slate-600 rounded-lg p-6 bg-slate-900/40">
+                <p id="empty-state" class="text-slate-500">Chamber is empty</p>
+                </div>
+
+            <div class="mt-6 flex gap-4">
+                <button onclick="clearWorkspace()" class="flex-1 py-3 px-4 rounded font-semibold text-slate-300 border border-slate-600 hover:bg-slate-800 transition-colors">Clear</button>
+                <button onclick="runReaction()" class="flex-[2] py-3 px-4 rounded font-bold text-white bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 shadow-lg shadow-cyan-500/30 transition-all">INITIATE REACTION</button>
+            </div>
+        </section>
+
+        <section class="glass-panel col-span-1 lg:col-span-4 p-5 flex flex-col overflow-y-auto">
+            <h2 class="text-xl font-semibold mb-4 text-emerald-400 border-b border-white/10 pb-2">Analysis Data</h2>
+            
+            <div id="results-container" class="hidden flex-col h-full">
+                <div class="text-center mb-6">
+                    <h3 id="res-formula" class="text-5xl font-mono font-bold text-white tracking-widest drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] mb-2">H₂O</h3>
+                    <p id="res-name" class="text-xl text-emerald-300 font-semibold uppercase tracking-wide">Water</p>
+                </div>
+
+                <div class="bg-black/30 rounded p-4 mb-4 text-center">
+                    <p class="text-xs text-slate-400 uppercase mb-1">Balanced Equation</p>
+                    <p id="res-equation" class="font-mono text-lg text-cyan-200">2H₂ + O₂ → 2H₂O</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="bg-white/5 rounded p-3">
+                        <span class="text-xs text-slate-400 block mb-1">Reaction Type</span>
+                        <span id="res-type" class="text-sm font-semibold text-white">Synthesis</span>
+                    </div>
+                    <div class="bg-white/5 rounded p-3">
+                        <span class="text-xs text-slate-400 block mb-1">Energy</span>
+                        <span id="res-energy" class="text-sm font-semibold text-orange-400">Exothermic</span>
+                    </div>
+                    <div class="bg-white/5 rounded p-3">
+                        <span class="text-xs text-slate-400 block mb-1">State (R.T.)</span>
+                        <span id="res-state" class="text-sm font-semibold text-white">Liquid</span>
+                    </div>
+                    <div class="bg-white/5 rounded p-3">
+                        <span class="text-xs text-slate-400 block mb-1">Safety</span>
+                        <span id="res-safety" class="text-sm font-semibold text-green-400">Safe</span>
+                    </div>
+                </div>
+
+                <div class="flex-grow flex items-center justify-center bg-black/20 rounded-lg p-4 relative overflow-hidden">
+                    <p class="absolute top-2 left-2 text-[10px] text-slate-500 uppercase">Structural Vis</p>
+                    <div id="res-svg" class="w-full h-full flex items-center justify-center animate-float">
+                        </div>
+                </div>
+            </div>
+
+            <div id="no-reaction-state" class="flex flex-col items-center justify-center h-full text-center hidden opacity-0 transition-opacity">
+                <svg class="w-16 h-16 text-slate-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <h3 class="text-lg font-semibold text-slate-300">No Reaction</h3>
+                <p id="no-reaction-reason" class="text-sm text-slate-500 mt-2 max-w-[250px]">These elements do not react under the current conditions.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. Database Configuration ---
+        
+        // Available Elements
+        const elementsDB = [
+            { symbol: 'H', name: 'Hydrogen', color: '#cbd5e1', border: '#f8fafc', type: 'diatomic' },
+            { symbol: 'O', name: 'Oxygen', color: '#ef4444', border: '#fca5a5', type: 'diatomic' },
+            { symbol: 'Na', name: 'Sodium', color: '#8b5cf6', border: '#c4b5fd', type: 'solid' },
+            { symbol: 'Cl', name: 'Chlorine', color: '#22c55e', border: '#86efac', type: 'diatomic' },
+            { symbol: 'C', name: 'Carbon', color: '#334155', border: '#94a3b8', type: 'solid' },
+            { symbol: 'Fe', name: 'Iron', color: '#f59e0b', border: '#fcd34d', type: 'solid' }
+        ];
+
+        // Known Reactions Database
+        // Reactants are sorted alphabetically for easier matching
+        const reactionsDB = [
+            {
+                reactants: ['H', 'O'], 
+                condition: 'spark',
+                output: {
+                    formula: 'H₂O',
+                    name: 'Water',
+                    equation: '2H₂ + O₂ → 2H₂O',
+                    type: 'Combustion / Synthesis',
+                    energy: 'Highly Exothermic',
+                    state: 'Liquid',
+                    safety: 'Safe',
+                    color: 'text-blue-400',
+                    svg: `<svg viewBox="0 0 100 100" class="w-32 h-32 drop-shadow-[0_0_15px_rgba(56,189,248,0.5)]">
+                            <line x1="50" y1="50" x2="20" y2="80" stroke="#cbd5e1" stroke-width="4"/>
+                            <line x1="50" y1="50" x2="80" y2="80" stroke="#cbd5e1" stroke-width="4"/>
+                            <circle cx="50" cy="50" r="20" fill="#ef4444"/> <circle cx="20" cy="80" r="12" fill="#f8fafc"/> <circle cx="80" cy="80" r="12" fill="#f8fafc"/> </svg>`
+                }
+            },
+            {
+                reactants: ['Cl', 'Na'], 
+                condition: 'room_temp',
+                output: {
+                    formula: 'NaCl',
+                    name: 'Sodium Chloride',
+                    equation: '2Na + Cl₂ → 2NaCl',
+                    type: 'Synthesis',
+                    energy: 'Exothermic',
+                    state: 'Solid Crystal',
+                    safety: 'Safe (Edible)',
+                    color: 'text-white',
+                    svg: `<svg viewBox="0 0 100 100" class="w-32 h-32 drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]">
+                            <line x1="30" y1="50" x2="70" y2="50" stroke="#94a3b8" stroke-width="4"/>
+                            <circle cx="30" cy="50" r="18" fill="#8b5cf6"/> <circle cx="70" cy="50" r="22" fill="#22c55e"/> </svg>`
+                }
+            },
+            {
+                reactants: ['C', 'O'], 
+                condition: 'heat',
+                output: {
+                    formula: 'CO₂',
+                    name: 'Carbon Dioxide',
+                    equation: 'C + O₂ → CO₂',
+                    type: 'Combustion',
+                    energy: 'Exothermic',
+                    state: 'Gas',
+                    safety: 'Asphyxiant',
+                    color: 'text-slate-300',
+                    svg: `<svg viewBox="0 0 100 100" class="w-32 h-32 drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">
+                            <line x1="50" y1="50" x2="15" y2="50" stroke="#94a3b8" stroke-width="6"/>
+                            <line x1="50" y1="50" x2="85" y2="50" stroke="#94a3b8" stroke-width="6"/>
+                            <circle cx="50" cy="50" r="16" fill="#334155"/> <circle cx="15" cy="50" r="16" fill="#ef4444"/> <circle cx="85" cy="50" r="16" fill="#ef4444"/> </svg>`
+                }
+            },
+            {
+                reactants: ['Fe', 'O'],
+                condition: 'room_temp', // Simplifying rusting for prototype
+                output: {
+                    formula: 'Fe₂O₃',
+                    name: 'Iron(III) Oxide (Rust)',
+                    equation: '4Fe + 3O₂ → 2Fe₂O₃',
+                    type: 'Oxidation',
+                    energy: 'Exothermic',
+                    state: 'Solid',
+                    safety: 'Irritant',
+                    color: 'text-orange-600',
+                    svg: `<svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-[0_0_15px_rgba(245,158,11,0.4)]">
+                            <path d="M30 30 L70 70 M70 30 L30 70 M50 20 L50 80" stroke="#94a3b8" stroke-width="3"/>
+                            <circle cx="50" cy="50" r="14" fill="#f59e0b"/>
+                            <circle cx="25" cy="25" r="10" fill="#ef4444"/>
+                            <circle cx="75" cy="75" r="10" fill="#ef4444"/>
+                          </svg>`
+                }
+            }
+        ];
+
+        // --- 2. State Management ---
+        let workspaceElements = [];
+
+        // --- 3. UI Initialization ---
+        function initElements() {
+            const grid = document.getElementById('element-grid');
+            elementsDB.forEach(el => {
+                const btn = document.createElement('button');
+                btn.className = 'element-btn flex flex-col items-center justify-center p-3 rounded-lg bg-black/40 border border-slate-700 cursor-pointer w-full aspect-square';
+                btn.onclick = () => addElementToWorkspace(el);
+                btn.innerHTML = `
+                    <span class="text-2xl font-mono font-bold" style="color: ${el.color}">${el.symbol}</span>
+                    <span class="text-[10px] text-slate-400 mt-1 uppercase truncate w-full text-center">${el.name}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        // --- 4. Workspace Logic ---
+        function addElementToWorkspace(element) {
+            // Prevent duplicate element base types for this simple prototype
+            if (workspaceElements.find(e => e.symbol === element.symbol)) return;
+            
+            workspaceElements.push(element);
+            renderWorkspace();
+            resetResults();
+        }
+
+        function removeElement(symbol) {
+            workspaceElements = workspaceElements.filter(e => e.symbol !== symbol);
+            renderWorkspace();
+            resetResults();
+        }
+
+        function clearWorkspace() {
+            workspaceElements = [];
+            renderWorkspace();
+            resetResults();
+        }
+
+        function renderWorkspace() {
+            const area = document.getElementById('workspace-area');
+            const emptyState = document.getElementById('empty-state');
+            
+            // Clear current visuals except empty state
+            Array.from(area.children).forEach(child => {
+                if(child.id !== 'empty-state') child.remove();
+            });
+
+            if (workspaceElements.length === 0) {
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+                
+                workspaceElements.forEach((el, index) => {
+                    // Add "+" separator if not first element
+                    if (index > 0) {
+                        const plus = document.createElement('span');
+                        plus.className = 'text-2xl text-slate-500 font-bold';
+                        plus.innerText = '+';
+                        area.appendChild(plus);
+                    }
+
+                    // Render Element Node
+                    const node = document.createElement('div');
+                    node.className = 'relative flex items-center justify-center w-20 h-20 rounded-full border-4 shadow-lg cursor-pointer group bg-slate-900 animate-float';
+                    node.style.borderColor = el.border;
+                    node.style.boxShadow = `0 0 20px ${el.color}40`;
+                    node.style.animationDelay = `${index * 0.2}s`;
+                    node.onclick = () => removeElement(el.symbol);
+                    
+                    // Display symbol (with sub 2 if diatomic gas)
+                    const displaySymbol = el.type === 'diatomic' ? `${el.symbol}₂` : el.symbol;
+
+                    node.innerHTML = `
+                        <span class="text-3xl font-mono font-bold" style="color: ${el.color}">${displaySymbol}</span>
+                        <div class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity">✕</div>
+                    `;
+                    area.appendChild(node);
+                });
+            }
+        }
+
+        // --- 5. Reaction Engine ---
+        function runReaction() {
+            if (workspaceElements.length < 2) {
+                showNoReaction("You need at least two elements to run a reaction.");
+                return;
+            }
+
+            const condition = document.getElementById('reaction-conditions').value;
+            
+            // Get unique symbols sorted alphabetically to create a matching key
+            const inputSymbols = workspaceElements.map(e => e.symbol).sort();
+            
+            // Search Database
+            const match = reactionsDB.find(rxn => {
+                const rxnSymbols = rxn.reactants.slice().sort();
+                return JSON.stringify(inputSymbols) === JSON.stringify(rxnSymbols);
+            });
+
+            if (match) {
+                if (match.condition === condition || match.condition === 'room_temp') {
+                    displayResult(match.output);
+                } else {
+                    let reason = "";
+                    if (match.condition === 'spark') reason = "Requires an activation energy source (Electric Spark).";
+                    if (match.condition === 'heat') reason = "Requires high temperature (Heat) to proceed.";
+                    showNoReaction(reason);
+                }
+            } else {
+                showNoReaction("These elements do not form a common compound directly under standard conditions.");
+            }
+        }
+
+        // --- 6. Results Rendering ---
+        function displayResult(data) {
+            document.getElementById('no-reaction-state').classList.add('hidden');
+            document.getElementById('no-reaction-state').classList.remove('opacity-100');
+            
+            const results = document.getElementById('results-container');
+            results.classList.remove('hidden');
+            results.classList.add('flex');
+            
+            // Inject Data
+            const formEl = document.getElementById('res-formula');
+            formEl.innerHTML = data.formula;
+            formEl.className = `text-5xl font-mono font-bold tracking-widest mb-2 ${data.color} drop-shadow-[0_0_15px_currentColor]`;
+            
+            document.getElementById('res-name').innerText = data.name;
+            document.getElementById('res-equation').innerText = data.equation;
+            document.getElementById('res-type').innerText = data.type;
+            
+            const energyEl = document.getElementById('res-energy');
+            energyEl.innerText = data.energy;
+            energyEl.className = `text-sm font-semibold ${data.energy.includes('Exo') ? 'text-orange-400' : 'text-blue-400'}`;
+            
+            document.getElementById('res-state').innerText = data.state;
+            document.getElementById('res-safety').innerText = data.safety;
+            document.getElementById('res-svg').innerHTML = data.svg;
+        }
+
+        function showNoReaction(reason) {
+            document.getElementById('results-container').classList.add('hidden');
+            document.getElementById('results-container').classList.remove('flex');
+            
+            const noRes = document.getElementById('no-reaction-state');
+            noRes.classList.remove('hidden');
+            // Small timeout to trigger css transition
+            setTimeout(() => noRes.classList.add('opacity-100'), 50);
+            
+            document.getElementById('no-reaction-reason').innerText = reason;
+        }
+
+        function resetResults() {
+            document.getElementById('results-container').classList.add('hidden');
+            document.getElementById('no-reaction-state').classList.add('hidden');
+            document.getElementById('no-reaction-state').classList.remove('opacity-100');
+        }
+
+        // Boot the app
+        window.onload = initElements;
+    </script>
+</body>
+</html>
